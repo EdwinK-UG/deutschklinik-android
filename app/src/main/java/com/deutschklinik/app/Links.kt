@@ -55,6 +55,7 @@ object Links {
             "admin" -> page(Route.Founder, Tab.Start)
             "confirm-email", "stop-email" -> if (parts.size >= 2) page(Route.EmailConfirm(parts[0], parts[1], uri.host.equals("stop-email", true)), Tab.Start)
             "theme" -> ThemePref.entries.firstOrNull { it.name.equals(parts.firstOrNull(), true) }?.let(app::chooseTheme)
+            "debug-offline" -> if (BuildConfig.DEBUG) graph.http.testOffline = parts.firstOrNull() == "on"
             "lang" -> UiLang.of(parts.firstOrNull())?.let(app::chooseLang)
         }
     }

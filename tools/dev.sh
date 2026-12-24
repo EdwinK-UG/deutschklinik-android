@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Development helpers for the running emulator. Usage: tools/dev.sh run|lab|shot NAME|log PATTERN|wait PATTERN [SECONDS]|tap X Y|text T|back
+# Development helpers for the running emulator. Usage: tools/dev.sh run|lab|shot NAME|log PATTERN|wait PATTERN [SECONDS]|tap X Y|tapt TEXT [N]|text T|back
 A="$HOME/Library/Android/sdk/platform-tools/adb"; D=${DK_DEVICE:-emulator-5580}; P=com.deutschklinik.app
 S=${DK_SHOTS:-/private/tmp/claude-501/s/634173524170/scratchpad/shots}; mkdir -p $S
 a() { $A -s $D "$@"; }
@@ -10,7 +10,8 @@ case $1 in
   log) a logcat -d | grep -E "$2" | cut -c1-300 | tail -${3:-30};;
   wait) for i in {1..$(( ${3:-20} * 2 ))}; do a logcat -d | grep -qE "$2" && break; a logcat -d | grep -q "FATAL EXCEPTION" && break; sleep 0.5; done; a logcat -d | grep -E "$2|FATAL EXCEPTION|Caused by" | cut -c1-300 | tail -8;;
   tap) a shell input tap $2 $3;; swipe) a shell input swipe $2 $3 $4 $5 ${6:-250};; text) a shell input text "$2";; back) a shell input keyevent 4;;
-  link) a shell am start -a android.intent.action.VIEW -d "$2" >/dev/null;;
+  tapt) read X Y <<< "$($0 ui | grep -E -- "$2" | sed -n "${3:-1}p" | awk '{print $1,$2}')"; [[ -n $X ]] && a shell input tap $X $Y && echo "tap $2 at $X $Y" || { echo "not on screen: $2"; exit 1; };;
+  link) a shell "am start -a android.intent.action.VIEW -d '$2' $P" >/dev/null;;
   ui) a exec-out uiautomator dump /dev/tty 2>/dev/null | python3 -I -c "
 import re,sys
 for m in re.finditer(r'<node [^>]*>',sys.stdin.read()):

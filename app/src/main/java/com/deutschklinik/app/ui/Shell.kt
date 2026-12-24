@@ -201,7 +201,7 @@ private fun HeaderTools(systemDark: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
         ) {
             if (account != null) Text(account.take(1).uppercase(), color = c.bg, style = DkType.inter(12f, FontWeight.Bold, 1.2f))
-            else LucideIcon("circle-user-round", size = 15.dp, tint = c.bg)
+            else LucideIcon("user", size = 15.dp, tint = c.bg)
             Text(if (account != null) tr("Account", "Konto") else tr("Sign in", "Anmelden"), color = c.bg, style = DkType.inter(12.5f, FontWeight.SemiBold, 1.2f), maxLines = 1)
         }
     }

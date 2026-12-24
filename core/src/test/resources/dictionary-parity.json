@@ -1,0 +1,149 @@
+{
+ "entries": [
+  {
+   "word": "Blaubank¹",
+   "html": "<span class=\"core\" title=\"x\">★</span> <b>Blaubank</b> [ˈblaʊbaŋk] <i class=\"g\">die</i>; <small>(-, Blaubänke)</small> <span class=\"sn\">1</span> eine Bank &amp; ein Stuhl in Blau <small>|</small> <i class=\"g\">Wir sitzen auf der Blaubank.</i> <small>|</small> <i class=\"g\">Die Blaubank ist neu.</i> <a class=\"exsrc\" href=\"https://example.org/a?b=1&amp;c=2\" target=\"_blank\" rel=\"noopener\">— Erfundene Zeitung, 2031</a> <small>|</small> <i class=\"g\">Noch eine Blaubank!</i> <span class=\"kb\">K</span> <b>Blaubank</b>kissen <span class=\"sn\">2</span> <small>veraltet</small> ein Geschäft <span class=\"ib\">i</span> Nur im Süden üblich. • hierzu <b>blaubankig</b> <i class=\"g\">Adj</i> <span class=\"sq\"></span> <small>ID</small> <b>auf der Blaubank sitzen</b> nichts tun; <b>die Blaubank drücken</b> warten",
+   "source": [
+    [
+     "s0",
+     "eine Bank & ein Stuhl in Blau"
+    ],
+    [
+     "e0:0",
+     "Wir sitzen auf der Blaubank."
+    ],
+    [
+     "e0:1",
+     "Die Blaubank ist neu."
+    ],
+    [
+     "e0:2",
+     "Noch eine Blaubank!"
+    ],
+    [
+     "s1",
+     "veraltet ein Geschäft"
+    ]
+   ],
+   "gloss": "eine Bank & ein Stuhl in Blau",
+   "fold": "blaubank",
+   "plain": "Blaubank",
+   "print": "530c563142ee041d4f5ffc5d000a7142561ec70a60fb8b1e991bcf32ca028dcd"
+  },
+  {
+   "word": "quorfen",
+   "html": "<b>quorfen</b>; <i class=\"g\">quorfte, hat gequorft</i> (jemanden (oder etwas) quorfen) ein erfundenes Wort sagen | <i class=\"g\">Er quorft gern.</i> | <i class=\"g\">Quorfst du?</i>",
+   "source": [
+    [
+     "s0",
+     "ein erfundenes Wort sagen"
+    ],
+    [
+     "e0:0",
+     "Er quorft gern."
+    ],
+    [
+     "e0:1",
+     "Quorfst du?"
+    ]
+   ],
+   "gloss": "ein erfundenes Wort sagen",
+   "fold": "quorfen",
+   "plain": "quorfen",
+   "print": "9ba51096e492daf35d220b777bcece2812586115ab2148cfe741d744ddd71127"
+  },
+  {
+   "word": "Zimtel",
+   "html": "<b>Zimtel</b> abgeleitet von <a href=\"#/w/Zimt\">Zimt</a>",
+   "source": [],
+   "gloss": "abgeleitet von Zimt",
+   "fold": "zimtel",
+   "plain": "Zimtel",
+   "print": "914e8c3005f61a5162957061f46829208b941ae421264454ec2f62c3ec6697c4"
+  },
+  {
+   "word": "-lich²",
+   "html": "<b>-lich</b> <span class=\"sn\">1</span>  <span class=\"sn\">2</span> so ähnlich wie &quot;x&quot; &#228; &#x1F600; &nbsp; fertig",
+   "source": [
+    [
+     "s1",
+     "so ähnlich wie \"x\" ä 😀 fertig"
+    ]
+   ],
+   "gloss": "¶ so ähnlich wie \"x\" ä 😀 fertig",
+   "fold": "lich",
+   "plain": "lich",
+   "print": "c08cc5419e349e2a11001cbffe20f6fd1ba1df2ad7bb731de4fcf0f3cc9873b7"
+  },
+  {
+   "word": "Übergrößenträger",
+   "html": "<b>Übergrößenträger</b> [y] Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung ¶",
+   "source": [
+    [
+     "s0",
+     "Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung ¶"
+    ]
+   ],
+   "gloss": "Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung Ein sehr langer erfundener Satz über Kleidung Ein sehr …",
+   "fold": "ubergrossentrager",
+   "plain": "Übergrößenträger",
+   "print": "a8d0e546eac64b5434bf573bce74cea6c964bbd8cc0aa8a9bc0aacd9ed689219"
+  },
+  {
+   "word": "leer",
+   "html": "",
+   "source": [],
+   "gloss": "",
+   "fold": "leer",
+   "plain": "leer",
+   "print": "298b13a0a32fe16415ed3d3c01aaa630be83e164aef7ef03c8c9dda1fe9a988e"
+  },
+  {
+   "word": "Anführung",
+   "html": "<b>Anführung</b> \"gerade\" \\ und\tTab\nZeile, siehe zu 3: • zu <b>(1)</b> weiter",
+   "source": [
+    [
+     "s0",
+     "\"gerade\" \\ und Tab Zeile, siehe zu 3: • zu (1) weiter"
+    ]
+   ],
+   "gloss": "\"gerade\" \\ und Tab Zeile, siehe zu 3: • zu (1) weiter",
+   "fold": "anfuhrung",
+   "plain": "Anführung",
+   "print": "b318d0446e4b34cba177764616f6d66f80c4d97d77b4abf10210c987428ea6ed"
+  }
+ ],
+ "pool": 997,
+ "days": [
+  [
+   2026,
+   11,
+   24,
+   704
+  ],
+  [
+   2026,
+   0,
+   1,
+   320
+  ],
+  [
+   2027,
+   1,
+   28,
+   784
+  ],
+  [
+   2030,
+   6,
+   15,
+   494
+  ],
+  [
+   2024,
+   1,
+   29,
+   739
+  ]
+ ]
+}

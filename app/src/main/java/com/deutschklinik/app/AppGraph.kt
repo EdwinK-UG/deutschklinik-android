@@ -3,7 +3,12 @@ package com.deutschklinik.app
 import android.content.Context
 import android.content.SharedPreferences
 import com.deutschklinik.app.data.AtomicStore
+import com.deutschklinik.app.feature.dictionary.DictionaryStore
+import com.deutschklinik.app.feature.dictionary.EnglishStore
+import com.deutschklinik.app.feature.dictionary.PictureStore
+import com.deutschklinik.app.feature.dictionary.Speaker
 import com.deutschklinik.app.net.Http
+import com.deutschklinik.app.net.SiteVersions
 import com.deutschklinik.app.state.AppState
 import com.deutschklinik.app.state.SiteSettingsStore
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +25,14 @@ class AppGraph(val context: Context) {
     val http = Http(context.cacheDir)
     val app = AppState(prefs)
     val site = SiteSettingsStore(http, prefs)
+    val versions = SiteVersions(http, prefs)
+    val dictionary = DictionaryStore(File(context.filesDir, "dictionary"), http, versions, prefs, scope)
+    val english = EnglishStore(File(context.filesDir, "english"), http, versions, prefs, scope)
+    val pictures = PictureStore(http, File(context.cacheDir, "pictures"))
+    val speaker = Speaker(context, http, scope)
+
+    /** Gives a fresh access token while someone is signed in, else null. */
+    val session: (suspend () -> String)? get() = null
 
     fun start() {
         scope.launch { site.refresh() }
@@ -30,5 +43,5 @@ class AppGraph(val context: Context) {
         scope.launch { site.refresh() }
     }
 
-    fun onBackground() {}
+    fun onBackground() { speaker.stop() }
 }
