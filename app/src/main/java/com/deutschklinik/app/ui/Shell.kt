@@ -69,6 +69,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.deutschklinik.app.LocalGraph
 import com.deutschklinik.app.R
+import com.deutschklinik.app.feature.account.AccountSheet
+import com.deutschklinik.app.feature.account.LevelSheets
 import com.deutschklinik.app.state.AppConfig
 import com.deutschklinik.app.state.Route
 import com.deutschklinik.app.state.SheetMode
@@ -93,6 +95,8 @@ fun Shell() {
                 else if (!keyboard && !full) Spacer(Modifier.navigationBarsPadding())
             }
         }
+        AccountSheet()
+        LevelSheets()
         Toast(Modifier.align(Alignment.BottomCenter))
     }
 }
@@ -254,6 +258,7 @@ fun SiteFooter() {
     val app = LocalApp.current
     val c = Dk.c
     val uri = LocalUriHandler.current
+    val graph = LocalGraph.current
     Column(Modifier.padding(top = 26.dp, bottom = 4.dp)) {
         Hairline()
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -268,7 +273,7 @@ fun SiteFooter() {
             FooterLink(tr("Support", "Hilfe")) { runCatching { uri.openUri("mailto:${AppConfig.SUPPORT_EMAIL}") } }
             Spacer(Modifier.weight(1f))
             Box(
-                Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { app.toggleLang() }
+                Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { graph.account.toggleLang() }
                     .semantics { contentDescription = app.t("Oberfläche auf Deutsch", "Interface in English") },
                 contentAlignment = Alignment.Center,
             ) {

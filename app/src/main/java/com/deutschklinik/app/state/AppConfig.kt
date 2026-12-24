@@ -9,9 +9,12 @@ import com.deutschklinik.app.BuildConfig
 object AppConfig {
     const val SITE = "https://deutschklinik.com"
     const val MEDIA = "https://media.deutschklinik.com"
-    const val SUPABASE = "https://vnnhyhicppkexdibuqyu.supabase.co"
+    /** Debug builds only: `tools/fake-server.cjs` on the developer's own computer. */
+    var testServer: String? = null
+        set(v) { if (BuildConfig.DEBUG) field = v }
+    val SUPABASE: String get() = testServer ?: "https://vnnhyhicppkexdibuqyu.supabase.co"
     const val SUPABASE_PUBLIC_KEY = "sb_publishable_sNNNyEu6D9_Sjy0O0MaS5Q_VyReD7Tj"
-    const val WORKER = "https://woerterbuch-bilder.edwin1kitaka.workers.dev"
+    val WORKER: String get() = testServer?.let { "$it/worker" } ?: "https://woerterbuch-bilder.edwin1kitaka.workers.dev"
     const val SUPPORT_EMAIL = "support@deutschklinik.com"
     const val AUTH_CALLBACK = "deutschklinik://auth-callback"
 

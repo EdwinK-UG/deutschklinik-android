@@ -3,18 +3,26 @@ package com.deutschklinik.app.ui
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.deutschklinik.app.AppGraph
+import com.deutschklinik.app.feature.account.MailConfirmScreen
+import com.deutschklinik.app.feature.account.SettingsScreen
 import com.deutschklinik.app.feature.dictionary.SearchScreen
 import com.deutschklinik.app.feature.dictionary.TopicScreen
 import com.deutschklinik.app.feature.dictionary.WordScreen
 import com.deutschklinik.app.feature.home.HomeScreen
+import com.deutschklinik.app.state.Feature
 import com.deutschklinik.app.state.Route
 import com.deutschklinik.app.state.Tab
 
 /** Which tabs are shown: visitors get Home, Search and Games, members all five. */
-fun tabsFor(g: AppGraph): List<Tab> = listOf(Tab.Start, Tab.Words, Tab.Games)
+fun tabsFor(g: AppGraph): List<Tab> {
+    val a = g.account
+    return listOfNotNull(
+        Tab.Start, Tab.Words, Tab.Vocab.takeIf { a.signedIn && !a.isOff(Feature.Vocab) }, Tab.Grammar.takeIf { a.signedIn && !a.isOff(Feature.Grammar) }, Tab.Games.takeIf { !a.isOff(Feature.Games) },
+    )
+}
 
 /** The signed-in person's name for the header, or null for visitors. */
-fun headerAccount(g: AppGraph): String? = null
+fun headerAccount(g: AppGraph): String? = g.account.user?.email
 
 @Composable
 fun Screen(route: Route) {
@@ -26,6 +34,8 @@ fun Screen(route: Route) {
         }
         is Route.Word -> WordScreen(route.word)
         is Route.Category -> TopicScreen(route.id)
+        is Route.Settings -> SettingsScreen(route)
+        is Route.EmailConfirm -> MailConfirmScreen(route)
         else -> ComingScreen(route.toString())
     }
 }

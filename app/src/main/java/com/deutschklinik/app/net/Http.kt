@@ -96,9 +96,16 @@ class Http(cacheDir: File?) {
         return send(b.build())
     }
 
+    /** Sends a file as the body; anything but success throws [HttpError]. */
+    suspend fun upload(url: String, bytes: ByteArray, type: String, headers: Map<String, String>): Reply {
+        val b = Request.Builder().url(url).post(bytes.toRequestBody(type.toMediaType()))
+        headers.forEach { (k, v) -> b.header(k, v) }
+        return send(b.build()).also { if (!it.ok) throw HttpError(it.status, it.text.take(2000)) }
+    }
+
     companion object {
         private val NEEDS_BODY = setOf("POST", "PUT", "PATCH")
-        private val OUR_HOSTS = setOf(AppConfig.WORKER, AppConfig.SUPABASE).map { it.substringAfter("://") }.toSet()
+        private val OUR_HOSTS get() = setOf(AppConfig.WORKER, AppConfig.SUPABASE).map { it.substringAfter("://").substringBefore('/').substringBefore(':') }.toSet()
     }
 }
 

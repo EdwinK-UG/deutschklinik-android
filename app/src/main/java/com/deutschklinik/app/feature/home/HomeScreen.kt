@@ -72,7 +72,7 @@ fun HomeScreen() = Page {
 private fun Hero() {
     val app = LocalApp.current
     val site = LocalGraph.current.site.settings
-    Eyebrow(tr("A new language. New possibilities.", "Eine neue Sprache. Neue Möglichkeiten."), Modifier.padding(top = 10.dp))
+    Eyebrow(tr("A new language. New possibilities.", "Eine neue Sprache. Neue Möglichkeiten."), Modifier.padding(top = 10.dp), color = Dk.c.fg)
     Text(site.headline(app.lang), Modifier.padding(vertical = 13.dp).widthIn(max = 420.dp).semantics { heading() }, color = Dk.c.fg, style = DkType.hero)
     Text(site.message(app.lang), Modifier.widthIn(max = 380.dp).padding(bottom = 16.dp), color = Dk.c.mut, style = DkType.body)
     DkButton({ app.presentSheet(SheetMode.SignUp) }, kind = BtnKind.Primary, trailingIcon = "arrow-right", text = tr("Start learning for free", "Kostenlos loslegen"))
@@ -95,7 +95,7 @@ private fun TryGerman() {
             keyboardActions = KeyboardActions(onSearch = { lookup() }),
             trailing = { IconBtn("search", tr("Search dictionary", "Wörterbuch durchsuchen"), { lookup() }, tint = Dk.c.onPrimary, size = 17.dp, background = Dk.c.primary) },
         )
-        if (Feature.Games in free) TextLink(tr("Play a game", "Ein Spiel spielen"), { app.selectTab(Tab.Games) }, icon = "gamepad-2", trailingIcon = "arrow-up-right")
+        if (Feature.Games in free) TextLink(tr("Play a game", "Ein Spiel spielen"), { app.selectTab(Tab.Games) }, icon = "gamepad-2", trailingIcon = "arrow-up-right", color = Dk.c.fg)
     }
     Hairline()
 }
@@ -104,10 +104,10 @@ private fun TryGerman() {
 private fun LiveClassesTeaser(wide: Boolean) {
     val app = LocalApp.current
     @Composable fun text() {
-        Eyebrow(tr("Learn together", "Gemeinsam lernen"))
+        Eyebrow(tr("Learn together", "Gemeinsam lernen"), color = Dk.c.fg)
         Text(tr("A teacher. A class. Your next step.", "Eine Lehrkraft. Eine Klasse. Dein nächster Schritt."), Modifier.padding(vertical = 9.dp).semantics { heading() }, color = Dk.c.fg, style = DkType.fraunces(24.8f, line = 1.2f))
         Text(tr("Find a live German class that fits your level and schedule.", "Finde einen Deutsch-Live-Kurs, der zu deinem Niveau und Zeitplan passt."), color = Dk.c.mut, style = DkType.sub)
-        TextLink(tr("Explore live classes", "Live-Kurse entdecken"), { app.open(Route.LiveClasses) }, trailingIcon = "arrow-right")
+        TextLink(tr("Explore live classes", "Live-Kurse entdecken"), { app.open(Route.LiveClasses) }, trailingIcon = "arrow-right", color = Dk.c.fg)
     }
     if (wide) Row(Modifier.padding(vertical = 34.dp, horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(36.dp)) {
         SiteArt("welcome-class", Modifier.widthIn(max = 230.dp)); Column(Modifier.weight(1f)) { text() }

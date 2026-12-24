@@ -1,11 +1,13 @@
 package com.deutschklinik.app
 
 import android.net.Uri
+import androidx.core.content.edit
 import com.deutschklinik.app.state.Route
 import com.deutschklinik.app.state.Tab
 import com.deutschklinik.app.state.ThemePref
 import com.deutschklinik.app.state.UiLang
 import com.deutschklinik.app.state.WordsSection
+import kotlinx.coroutines.launch
 
 /** `deutschklinik://…` links, with the same names as the website's `#/…` pages. */
 object Links {
@@ -17,6 +19,8 @@ object Links {
         fun root(tab: Tab) { app.sheet = null; app.popToRoot(tab); app.tab = tab }
         when (uri.host?.lowercase()) {
             "start" -> root(Tab.Start)
+            "auth-callback" -> graph.scope.launch { graph.account.openAuthLink(uri.toString()) }
+            "join", "invite" -> parts.firstOrNull()?.let { code -> graph.scope.launch { graph.account.openInvite(code) } }
             "search" -> { app.sheet = null; app.openWords(WordsSection.Search); app.pendingQuery = uri.getQueryParameter("q") }
             "cats", "topics" -> { app.sheet = null; app.openWords(WordsSection.Topics) }
             "lists" -> { app.sheet = null; app.openWords(WordsSection.Lists) }
@@ -55,6 +59,8 @@ object Links {
             "admin" -> page(Route.Founder, Tab.Start)
             "confirm-email", "stop-email" -> if (parts.size >= 2) page(Route.EmailConfirm(parts[0], parts[1], uri.host.equals("stop-email", true)), Tab.Start)
             "theme" -> ThemePref.entries.firstOrNull { it.name.equals(parts.firstOrNull(), true) }?.let(app::chooseTheme)
+            "debug-server" -> if (BuildConfig.DEBUG) { graph.prefs.edit(commit = true) { putBoolean("debug_server", parts.firstOrNull() == "on") }; android.os.Process.killProcess(android.os.Process.myPid()) }
+            "debug-sign-in" -> if (BuildConfig.DEBUG && com.deutschklinik.app.state.AppConfig.testServer != null) graph.scope.launch { try { graph.account.signInThen("${parts.firstOrNull()}@example.test", "test-1234"); app.sheet = null } catch (e: Exception) { app.showToast(e.toString()) } }
             "debug-offline" -> if (BuildConfig.DEBUG) graph.http.testOffline = parts.firstOrNull() == "on"
             "lang" -> UiLang.of(parts.firstOrNull())?.let(app::chooseLang)
         }

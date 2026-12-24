@@ -16,7 +16,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,10 +51,12 @@ fun DkSheet(onClose: () -> Unit, scroll: Boolean = true, content: @Composable Co
     ModalBottomSheet(
         onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), containerColor = c.card, contentColor = c.fg, sheetMaxWidth = 560.dp,
+        contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Top) },
         scrimColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = .45f),
         dragHandle = { Box(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(width = 38.dp, height = 4.dp).clip(CircleShape).background(c.line)) } },
     ) {
-        Column((if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 20.dp).navigationBarsPadding(), content = content)
+        // The keyboard shrinks the scrolling part itself, so the field being typed in stays in view.
+        Column((if (scroll) Modifier.imePadding().verticalScroll(rememberScrollState()) else Modifier.imePadding()).fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 20.dp).navigationBarsPadding(), content = content)
     }
 }
 
