@@ -1,0 +1,19 @@
+#!/bin/zsh
+# Development helpers for the running emulator. Usage: tools/dev.sh run|lab|shot NAME|log PATTERN|wait PATTERN [SECONDS]|tap X Y|text T|back
+A="$HOME/Library/Android/sdk/platform-tools/adb"; D=${DK_DEVICE:-emulator-5580}; P=com.deutschklinik.app
+S=${DK_SHOTS:-/private/tmp/claude-501/s/634173524170/scratchpad/shots}; mkdir -p $S
+a() { $A -s $D "$@"; }
+case $1 in
+  run|lab) a install -r ${0:A:h}/../app/build/outputs/apk/debug/app-debug.apk | tail -1; a logcat -c; a shell am force-stop $P
+    if [[ $1 == run ]]; then a shell am start -W -n $P/.MainActivity | grep TotalTime; else a shell am start -n $P/.lab.LabActivity >/dev/null; fi;;
+  shot) a exec-out screencap -p > $S/$2.png; echo $S/$2.png;;
+  log) a logcat -d | grep -E "$2" | cut -c1-300 | tail -${3:-30};;
+  wait) for i in {1..$(( ${3:-20} * 2 ))}; do a logcat -d | grep -qE "$2" && break; a logcat -d | grep -q "FATAL EXCEPTION" && break; sleep 0.5; done; a logcat -d | grep -E "$2|FATAL EXCEPTION|Caused by" | cut -c1-300 | tail -8;;
+  tap) a shell input tap $2 $3;; swipe) a shell input swipe $2 $3 $4 $5 ${6:-250};; text) a shell input text "$2";; back) a shell input keyevent 4;;
+  link) a shell am start -a android.intent.action.VIEW -d "$2" >/dev/null;;
+  ui) a exec-out uiautomator dump /dev/tty 2>/dev/null | python3 -I -c "
+import re,sys
+for m in re.finditer(r'<node [^>]*>',sys.stdin.read()):
+    n=dict(re.findall(r'([\w-]+)=\"([^\"]*)\"',m.group(0))); t=n.get('text') or n.get('content-desc')
+    if t: b=list(map(int,re.findall(r'\d+',n['bounds']))); print((b[0]+b[2])//2,(b[1]+b[3])//2,'*' if n.get('clickable')=='true' else ' ',t[:90])";;
+esac

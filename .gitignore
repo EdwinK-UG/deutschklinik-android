@@ -1,0 +1,22 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+captures/
+*.apk
+*.aab
+*.hprof
+
+# Machine-specific
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Never commit: signing keys, tokens, lesson content fetched for tests
+*.jks
+*.keystore
+keystore.properties
+.env*
+/private/
+/.cache/
