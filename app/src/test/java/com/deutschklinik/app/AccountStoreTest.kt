@@ -121,6 +121,14 @@ class AccountStoreTest {
         assertNull(a.user); assertTrue(a.study.lists.isEmpty()); assertTrue(files.readText("accounts/anna/study.json")!!.contains("Reise")); assertNull(vault.read("session"))
     }
 
+    @Test fun unsentGrammarResultsAreAskedAboutBeforeSigningOut() = runBlocking {
+        val s = signedIn(); var sent = false; var stored = true
+        s.unsent.add(object : AccountStore.Unsent { override suspend fun settle() = sent; override val stored get() = stored })
+        assertEquals(SignOut.AskFirst, s.signOut()); assertNotNull(s.user)
+        stored = false; assertEquals(SignOut.StorageFull, s.signOut(keepOnDevice = true)); assertNotNull(s.user)
+        stored = true; sent = true; assertEquals(SignOut.Done, s.signOut()); assertNull(s.user)
+    }
+
     @Test fun noInternetDoesNotSignOut() = runBlocking {
         val a = signedIn(); clock += 3_600_000
         answers["/auth/v1/token?grant_type=refresh_token"] = { ok("busy", 503) }

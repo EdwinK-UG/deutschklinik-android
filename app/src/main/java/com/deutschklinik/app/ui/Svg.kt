@@ -72,7 +72,7 @@ object SvgCss {
         "der" -> c.der; "die" -> c.die; "das" -> c.das; "neu" -> c.neu
         "der-s" -> c.derSoft; "die-s" -> c.dieSoft; "das-s" -> c.dasSoft; "neu-s" -> c.neuSoft
         "ok" -> c.ok; "warn" -> c.warn; "bad" -> c.bad
-        else -> null
+        else -> if (name in GRAMMAR_COLORS) c.grammar(name) else null
     }
 
     fun resolve(svg: String, c: DkColors): String {

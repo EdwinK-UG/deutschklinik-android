@@ -10,6 +10,7 @@ import com.deutschklinik.app.feature.dictionary.DictionaryStore
 import com.deutschklinik.app.feature.dictionary.EnglishStore
 import com.deutschklinik.app.feature.dictionary.PictureStore
 import com.deutschklinik.app.feature.dictionary.Speaker
+import com.deutschklinik.app.feature.grammar.GrammarStore
 import com.deutschklinik.app.net.Http
 import com.deutschklinik.app.net.SiteVersions
 import com.deutschklinik.app.net.Supabase
@@ -39,11 +40,13 @@ class AppGraph(val context: Context) {
 
     val account = AccountStore(Supabase(http), http, KeystoreVault(files), files, prefs, app, site, scope)
 
+    val grammar = GrammarStore(http, versions, files, account, site, scope) { context.assets.open(it).bufferedReader().use { r -> r.readText() } }
+
     /** Gives a fresh access token while someone is signed in, else null. */
     val session: (suspend () -> String)? get() = if (account.signedIn) ({ account.token() }) else null
 
     /** Everything the account has on the server and what still waits on this device. */
-    suspend fun exportData(): String = account.export()
+    suspend fun exportData(): String = account.export(grammar.practice())
 
     /** Codes for the speaking trainer. */
     suspend fun redeemSpeaking(code: String) { throw Message("This code can't be used in the app yet.", "Dieser Code kann in der App noch nicht eingelöst werden.") }
@@ -56,8 +59,8 @@ class AppGraph(val context: Context) {
     /** Back in front: the website reloads the owner's settings then too. */
     fun onForeground() {
         scope.launch { site.refresh() }
-        account.onForeground()
+        account.onForeground(); grammar.onForeground()
     }
 
-    fun onBackground() { speaker.stop(); account.onBackground() }
+    fun onBackground() { speaker.stop(); account.onBackground(); grammar.onBackground() }
 }

@@ -77,6 +77,14 @@ class AccountStore(
     val study = StudyStore(files, UserDataTable(api) { block -> authed(block) }, scope)
     /** Called with the account's id when it is signed in or out; other stores load and drop their data here. */
     val onChange = ArrayList<(AuthUser?) -> Unit>()
+    /** Other stores with work of the account that may still wait on this device. */
+    val unsent = ArrayList<Unsent>()
+    interface Unsent {
+        /** Sends what waits. False when something is still only here. */
+        suspend fun settle(): Boolean
+        /** What waits is stored on the device and survives until the next sign-in. */
+        val stored: Boolean
+    }
 
     private var generation = 0
     private var refreshing: Pair<AuthSession, Deferred<String>>? = null
@@ -188,8 +196,9 @@ class AccountStore(
     /** Uploads first. Edits that would stay only on this device need the learner's yes ([keepOnDevice]). */
     suspend fun signOut(keepOnDevice: Boolean = false): SignOut {
         val s = session ?: return SignOut.Done
-        if (!study.sync.settle()) {
-            if (!study.sync.keep()) return SignOut.StorageFull
+        val lists = study.sync.settle(); val rest = unsent.filterNot { it.settle() }
+        if (!lists || rest.isNotEmpty()) {
+            if ((!lists && !study.sync.keep()) || rest.any { !it.stored }) return SignOut.StorageFull
             if (!keepOnDevice) return SignOut.AskFirst
         }
         if (session !== s && session?.user?.id != s.user.id) return SignOut.Done
@@ -357,10 +366,9 @@ class AccountStore(
         storeHelpLang(l)
         val s = session ?: return true
         if (s.user.helpLang == l) return true
-        return attempt {
-            authed { api.call("/auth/v1/user", "PUT", json("data" to json("help_lang" to l)), it) }
-            session?.takeIf { it.user.id == s.user.id }?.let { c -> val n = c.copy(user = c.user.copy(helpLang = l)); session = n; vault.write(SESSION, AppJson.encodeToString(AuthSession.serializer(), n)) }
-        }.isSuccess
+        // chosen here: it counts at once, also without a connection
+        session = s.copy(user = s.user.copy(helpLang = l)).also { vault.write(SESSION, AppJson.encodeToString(AuthSession.serializer(), it)); user = it.user }
+        return attempt { authed { api.call("/auth/v1/user", "PUT", json("data" to json("help_lang" to l)), it) } }.isSuccess
     }
 
     // --- confirming the e-mail address (`js/email-verification.js`) ---

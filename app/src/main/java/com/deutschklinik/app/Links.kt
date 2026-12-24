@@ -61,6 +61,8 @@ object Links {
             "theme" -> ThemePref.entries.firstOrNull { it.name.equals(parts.firstOrNull(), true) }?.let(app::chooseTheme)
             "debug-server" -> if (BuildConfig.DEBUG) { graph.prefs.edit(commit = true) { putBoolean("debug_server", parts.firstOrNull() == "on") }; android.os.Process.killProcess(android.os.Process.myPid()) }
             "debug-sign-in" -> if (BuildConfig.DEBUG && com.deutschklinik.app.state.AppConfig.testServer != null) graph.scope.launch { try { graph.account.signInThen("${parts.firstOrNull()}@example.test", "test-1234"); app.sheet = null } catch (e: Exception) { app.showToast(e.toString()) } }
+            // debug-frame/800/1.0: this app only, drawn as on a screen 800 dp wide with text at 100 %; debug-frame/off ends it
+            "debug-frame" -> if (BuildConfig.DEBUG) app.testFrame = parts.firstOrNull()?.toFloatOrNull()?.let { it to (parts.getOrNull(1)?.toFloatOrNull() ?: 1f) }
             "debug-offline" -> if (BuildConfig.DEBUG) graph.http.testOffline = parts.firstOrNull() == "on"
             "lang" -> UiLang.of(parts.firstOrNull())?.let(app::chooseLang)
         }

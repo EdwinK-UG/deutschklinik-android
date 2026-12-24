@@ -88,7 +88,7 @@ fun Shell() {
         CompositionLocalProvider(LocalWide provides wide) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                 val full = app.stack(app.tab).lastOrNull().let { it is Route.Film || it is Route.Watch || it is Route.SawWorkshop }
-                if (!full) Header(wide)
+                if (!full) BarText(if (wide) 1.5f else if (this@BoxWithConstraints.maxWidth < 350.dp) 1f else 1.25f) { Header(wide) }
                 Box(Modifier.weight(1f).fillMaxWidth().imePadding()) { Pages() }
                 val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
                 if (!wide && !keyboard && !full) BottomBar()
@@ -211,6 +211,13 @@ private fun HeaderTools(systemDark: Boolean) {
     }
 }
 
+/** The bars' labels follow the phone's text size only up to [most], so that all buttons still fit side by side; the pages below have no limit. */
+@Composable
+private fun BarText(most: Float, content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale.coerceAtMost(most)), content = content)
+}
+
 @Composable
 private fun BottomBar() {
     val app = LocalApp.current
@@ -218,9 +225,7 @@ private fun BottomBar() {
     val tabs = visibleTabs()
     Column(Modifier.fillMaxWidth().background(c.card)) {
         Hairline()
-        // Labels follow the text size up to 130 %, so five buttons still fit side by side.
-        val density = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+        BarText(1.12f) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp).navigationBarsPadding(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 for (t in tabs) {
                     val on = app.tab == t

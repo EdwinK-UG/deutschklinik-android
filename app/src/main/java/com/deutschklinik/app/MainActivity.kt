@@ -10,7 +10,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.deutschklinik.app.state.ThemePref
 import com.deutschklinik.app.ui.DkTheme
 import com.deutschklinik.app.ui.LocalApp
@@ -32,7 +35,9 @@ class MainActivity : ComponentActivity() {
             }
             val reduced = remember { Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
             CompositionLocalProvider(LocalApp provides graph.app, LocalReducedMotion provides reduced, LocalGraph provides graph) {
-                DkTheme(dark) { Shell() }
+                val frame = graph.app.testFrame; val now = LocalDensity.current
+                val density = if (frame == null) now else Density(resources.displayMetrics.widthPixels / frame.first, frame.second)
+                CompositionLocalProvider(LocalDensity provides density) { DkTheme(dark) { key(frame) { Shell() } } }
             }
         }
     }

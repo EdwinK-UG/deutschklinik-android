@@ -15,6 +15,8 @@ data class ExerciseSession(
     val shown: Boolean = false,
     val checked: Boolean = false,
     val outcome: Outcome = Outcome.None,
+    /** What stood there before the solution was shown. */
+    val own: List<Answer> = emptyList(),
 ) {
     enum class Outcome { None, Nothing, NotCounted, Counted, Shown }
 
@@ -32,7 +34,7 @@ data class ExerciseSession(
         }
     }
 
-    fun show(): ExerciseSession = copy(shown = true, answers = items.mapIndexed { i, it -> Grader.solved(it, answers[i], options) }, outcome = Outcome.Shown)
+    fun show(): ExerciseSession = copy(shown = true, own = answers, answers = items.mapIndexed { i, it -> Grader.solved(it, answers[i], options) }, outcome = Outcome.Shown)
 
     companion object {
         fun start(x: Exercise, raw: List<RawItem> = x.items): ExerciseSession {

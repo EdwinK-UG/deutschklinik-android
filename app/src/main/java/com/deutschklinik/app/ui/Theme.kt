@@ -42,6 +42,15 @@ data class DkColors(
     val primary: Color get() = Color(0xFF1F6FEB)
     val onPrimary: Color get() = Color.White
 
+    /** Case colours and the cream boxes of the grammar pages (`grammatik.js`, CSS `:root`). */
+    val nom: Color get() = grammar("nom"); val nomSoft: Color get() = grammar("nom-s")
+    val dat: Color get() = grammar("dat"); val datSoft: Color get() = grammar("dat-s")
+    val akk: Color get() = grammar("akk"); val akkSoft: Color get() = grammar("akk-s")
+    val cream: Color get() = grammar("cream"); val creamLine: Color get() = grammar("cream-b"); val creamInk: Color get() = grammar("cream-ink")
+    fun grammar(name: String): Color = Color(0xFF000000 or (GRAMMAR_COLORS.getValue(name).let { if (dark) it.second else it.first }))
+    /** The hue of a chapter group: `hsl(var(--h) s l)`. */
+    fun hue(h: Double, saturation: Float, lightness: Float): Color = Color.hsl(((h % 360 + 360) % 360).toFloat(), saturation, lightness)
+
     fun article(ar: String?): Color = when (ar?.lowercase()) { "der" -> der; "die" -> die; "das" -> das; else -> faint }
     fun articleSoft(ar: String?): Color = when (ar?.lowercase()) { "der" -> derSoft; "die" -> dieSoft; "das" -> dasSoft; else -> panel }
 
@@ -66,6 +75,15 @@ data class DkColors(
     /** CSS `color-mix(in srgb, a p%, b)`. */
     fun mix(a: Color, percent: Int, b: Color): Color = lerp(b, a, percent / 100f)
 }
+
+/** Light and dark value of every colour name the lessons and their drawings use. */
+val GRAMMAR_COLORS: Map<String, Pair<Long, Long>> = mapOf(
+    "nom" to (0xb8730aL to 0xf2b450L), "nom-s" to (0xfcf0d9L to 0x382a12L), "dat" to (0x7c3aedL to 0xb79bffL), "dat-s" to (0xf1eafeL to 0x2a1f47L), "akk" to (0x0b8579L to 0x4fd1c0L), "akk-s" to (0xdcf3efL to 0x11332fL),
+    "cream" to (0xfbf4e3L to 0x1e1b15L), "cream-b" to (0xecdcb8L to 0x3a3223L), "cream-ink" to (0x5a4626L to 0xe3d3b2L), "sky1" to (0xfdf1d6L to 0x1e2638L), "sky2" to (0xf9e2bdL to 0x2d2f45L), "sun" to (0xf6b94aL to 0xe8c46aL), "cloud" to (0xfffaf0L to 0x3a4258L),
+    "hill1" to (0xa9cf8fL to 0x2f4a35L), "hill2" to (0xcde3a8L to 0x3a5a3fL), "skin1" to (0x8a5a3cL to 0x7a4e33L), "skin2" to (0xa86f48L to 0x93603fL), "skin3" to (0xc48a5aL to 0xa8754bL), "skin3b" to (0xd9a274L to 0xbb8758L), "skin4" to (0xf1cfaeL to 0xd9b391L), "skin4b" to (0xf6dcc2L to 0xe3c3a5L),
+    "hair1" to (0xf2efe9L to 0xe7e3dbL), "hair2" to (0x2b1d16L to 0x140d09L), "hair3" to (0x8a5a2bL to 0x6e4520L), "hair4" to (0xe3b04bL to 0xc9973aL), "pants" to (0x3d4656L to 0x1c222dL), "ink" to (0x2a2f38L to 0xe8ecf2L),
+    "wall" to (0xfbefd8L to 0x232634L), "floor" to (0xe7c99aL to 0x3a3127L), "wood" to (0xb07a46L to 0x7d5631L), "metal" to (0x9aa6b4L to 0x5d6876L),
+)
 
 val LightDkColors = DkColors(
     dark = false,

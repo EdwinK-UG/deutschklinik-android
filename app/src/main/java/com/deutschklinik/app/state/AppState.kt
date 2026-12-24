@@ -65,6 +65,9 @@ class AppState(private val prefs: SharedPreferences) {
     var lang by mutableStateOf(UiLang.of(prefs.getString("lang", null)) ?: UiLang.En); private set
     var theme by mutableStateOf(ThemePref.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemePref.System); private set
 
+    /** Debug builds only: screen width in dp and text size, to look at other screens on one emulator. */
+    var testFrame by mutableStateOf<Pair<Float, Float>?>(null)
+
     var tab by mutableStateOf(Tab.Start)
     var wordsSection by mutableStateOf(WordsSection.Search)
     private val stacks: Map<Tab, SnapshotStateList<NavKey>> = Tab.entries.associateWith { mutableStateListOf(Route.Root(it)) }
@@ -120,6 +123,10 @@ class AppState(private val prefs: SharedPreferences) {
     }
 
     fun openWords(section: WordsSection) { wordsSection = section; popToRoot(Tab.Words); tab = Tab.Words }
+
+    /** The chapter a game is started for (`GRAM.practice()`). */
+    var practiceChapter by mutableStateOf<Int?>(null)
+    fun practice(chapter: Int, live: Boolean) { practiceChapter = chapter; openFresh(Route.GameSetup(if (live) "host" else "solo"), Tab.Games) }
 
     fun showToast(message: String) { toast = message; toastId++ }
     fun clearToast(id: Int) { if (id == toastId) toast = null }
