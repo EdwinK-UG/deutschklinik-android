@@ -37,6 +37,8 @@ data class FilmEntry(
     val audio: Boolean = false,
     /** Languages the film exists in; null = every explanation language. */
     val langs: List<String>? = null,
+    /** Chapter receives lesson text & answer corrections via `k<n>-lesson|fix|-`. */
+    val fix: Boolean = false,
 )
 @Serializable data class SceneRef(val id: String, val url: String = "", val title: String = "")
 @Serializable data class SceneAction(val id: String, val label: String = "", val icon: String = "")

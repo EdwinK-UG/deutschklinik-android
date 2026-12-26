@@ -12,7 +12,7 @@ live site wins.
 | 2 Dictionary, offline, English, audio, pictures, word map | done, `9bf5435` |
 | 3 Accounts, settings, deletion, study sync | done, `0ffbeb6`; left-overs in section 6 |
 | 4 Grammar: 199 chapters, 13 lists, grading, results, languages, Weitermachen | done, `2df6632`. Full unit tests, 5 device tests, lint: passed then |
-| 5 Lists, flashcards, vocabulary, learner home & course page | done. Unit tests, lint, 9 device tests (`ExercisesTest` + `Stage5Test`), and side-by-side checks passed; APK in `dist/Deutschklinik-stage5.apk` |
+| 5 Lists, flashcards, vocabulary, learner home & course page + `fixLesson` | done (`09fa464` + `fixLesson`). Unit tests, lint, 11 device tests (`ExercisesTest` + `Stage5Test` + `LessonFixTest`), and side-by-side checks passed; APK in `dist/Deutschklinik-stage5.apk` |
 | 6 Games · 7 Films · 8 Schools · 9 Speaking · 10 Founder · 11 Release preparation · final review | not started; their routes show a placeholder (`ComingScreen` in `ui/Screens.kt`) |
 
 `dist/` (not in git) holds the APKs of stages 1, 4 and 5. Never done: Android 7.0, 11 and 17, a real phone, 32-bit, a sign-in
@@ -86,9 +86,10 @@ New since the brief, so new for the player:
 1. **Opening films** (401, 407, 408, 410, 412, 415, 439): an MP4 with its own section "Zuerst ansehen", its poster, subtitles
    from `k<n>-opening|data|-`, then "Weiter zur Animation". Cue `k<n>-opening|film|-`; the link ends in `.mp3` but it is
    `video/mp4`. Media3 plays it.
-2. **Lesson corrections** (127, 156, 166, 167, 176): `fixLesson` in `grammatik.js` changes texts **and accepted answers** with the
-   cue `k<n>-lesson|fix|-`. Without it the app grades these chapters differently from the site. Belongs to the grammar
-   store, also offline (keep the last fix on the device).
+2. **Lesson corrections** (127, 156, 166, 167, 176): **done.** `GrammarStore` fetches cue `k<n>-lesson|fix|-` from
+   `/film-audio?chapter=<n>` whenever `WERKSTATT[n].fix` is true, caches `<n>-fix.json` atomically for offline use, and
+   applies `fixLesson` in QuickJS (`LessonEngine.register` + `lesson-bridge.js`). Verified by `LessonFixTest` and live on
+   `android_lite` (`176-fix.json`, `review/stage6-fix-176.png`).
 3. **Earlier films** stay under "Archivierte Filme" / "Archived films" on A1 and A2 chapters: 5 and 17 (four languages), the
    A1 "Watch" films, *Im Dorf* (chapter 1; plays without voices, leave it out).
 4. **Steps:** `hands`, `clip`, `amb`, `move.path`, `place.y`; board `turn`, `timing`, `visualCues` with `detailbilder.js`,

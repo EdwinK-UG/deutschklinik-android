@@ -33,6 +33,34 @@
       const CH = window.GRAM && window.GRAM._test ? window.GRAM._test.CH : {};
       return !!CH[n];
     };
+    // Corrections from cue "k<n>-lesson|fix|-" (`fixLesson` in grammatik.js:1345-1353).
+    window.__DK_APPLY_FIX = function(n, fixJson) {
+      try {
+        const CH = window.GRAM && window.GRAM._test ? window.GRAM._test.CH : {};
+        const c = CH[n];
+        if (!c || !fixJson) return false;
+        const fix = JSON.parse(fixJson);
+        if (!fix || typeof fix !== 'object') return false;
+        const ex = window.__DK_EXPORT || {};
+        if (typeof ex.fixLesson === 'function') { ex.fixLesson(c, fix); return true; }
+        const texts = new Map(fix.text || []), wrong = new Set(fix.wrong || []);
+        (function walk(o) {
+          for (const k of Object.keys(o)) {
+            const v = o[k];
+            if (typeof v === 'string') { if (texts.has(v)) o[k] = texts.get(v); }
+            else if (v && typeof v === 'object') walk(v);
+          }
+          if (!Array.isArray(o.ok)) return;
+          const out = o.ok.filter(a => wrong.has(a));
+          if (!out.length || out.length === o.ok.length) return;
+          o.ok = o.ok.filter(a => !wrong.has(a));
+          if (Array.isArray(o.bad)) o.bad = [...out, ...o.bad.filter(a => !wrong.has(a))];
+        })(c);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
 
     window.__DK_EXPORT_CATALOG = function() {
       const ex = window.__DK_EXPORT || {};
@@ -80,7 +108,7 @@
       try { if (ex.ART && typeof ex.ART.cover === 'function') coverSVG = ex.ART.cover(); } catch (e) {}
       try { if (ex.ART && typeof ex.ART.vcover === 'function') vcoverSVG = ex.ART.vcover(); } catch (e) {}
       // WERKSTATT: which chapters open a film or another scene, and what their card says
-      const meta = { inline: 1, audio: 1, hero: 1, btn: 1, card: 1, langs: 1, exercises: 1, vrm: 1 }, films = {};
+      const meta = { inline: 1, audio: 1, hero: 1, btn: 1, card: 1, langs: 1, exercises: 1, vrm: 1, fix: 1, opening: 1, extra: 1 }, films = {};
       for (const n of Object.keys(ex.WERKSTATT || {})) {
         const w = ex.WERKSTATT[n] || {}, card = w.card || [], btn = w.btn || [];
         films[n] = {
@@ -88,7 +116,8 @@
           main: String(btn[0] || ""), icon: String(btn[1] || ""), button: String(btn[2] || ""),
           title: String(card[0] || ""), text: String(card[1] || ""),
           actions: (card[2] || []).map(a => ({ id: String(a[0] || ""), label: String(a[1] || ""), icon: String(a[2] || "") })),
-          hero: !!w.hero, inline: !!w.inline, audio: !!w.audio, langs: Array.isArray(w.langs) ? w.langs.map(String) : null
+          hero: !!w.hero, inline: !!w.inline, audio: !!w.audio, langs: Array.isArray(w.langs) ? w.langs.map(String) : null,
+          fix: !!w.fix
         };
       }
       const speakChapters = Object.keys(ex.SPEAK || {}).map(Number);

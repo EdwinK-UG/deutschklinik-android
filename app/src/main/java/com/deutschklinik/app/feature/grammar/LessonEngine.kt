@@ -66,10 +66,11 @@ class LessonEngine(private val asset: (String) -> String) {
         }
     }
 
-    /** Adds one lesson's script (`GRAM.add(…)`). */
-    suspend fun register(n: Int, script: String) = use { q ->
+    /** Adds one lesson's script (`GRAM.add(…)`) and applies optional server corrections (`fixLesson`). */
+    suspend fun register(n: Int, script: String, fixJson: String? = null) = use { q ->
         q.run(script, "lesson-$n")
         if (q.evaluate<Any?>("window.__DK_HAS_CHAPTER($n)", "app", false) != true) throw LessonScriptError("lesson $n did not register")
+        if (!fixJson.isNullOrBlank()) q.run("window.__DK_APPLY_FIX($n, ${JsonPrimitive(fixJson).script()})", "fix-$n")
     }
 
     suspend fun chapter(n: Int, help: Map<String, String>? = null, keepItems: Boolean = false): Chapter = use { q ->
@@ -124,7 +125,9 @@ class LessonEngine(private val asset: (String) -> String) {
     companion object {
         private const val EXPORT = ";window.__DK_EXPORT={GROUPS,READY,A1B1_NO,SOURCE_NO,K,ART,gNo,topicNo," +
             "WERKSTATT:typeof WERKSTATT!=='undefined'?WERKSTATT:{},SPEAK:typeof SPEAK!=='undefined'?SPEAK:{}," +
-            "hasWatch:typeof hasWatch!=='undefined'?hasWatch:null};})();"
+            "hasWatch:typeof hasWatch!=='undefined'?hasWatch:null," +
+            "fixLesson:typeof fixLesson!=='undefined'?fixLesson:null," +
+            "englishFilm:typeof englishFilm!=='undefined'?englishFilm:null};})();"
 
         /** grammatik.js is one closed function; its last line is where its tables can be handed out. */
         fun hook(grammar: String): String {

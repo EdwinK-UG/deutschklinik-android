@@ -13,6 +13,7 @@ import com.deutschklinik.app.net.Http
 import com.deutschklinik.app.net.HttpError
 import com.deutschklinik.app.net.SiteVersions
 import com.deutschklinik.app.net.Supabase
+import com.deutschklinik.app.net.arr
 import com.deutschklinik.app.net.attempt
 import com.deutschklinik.app.net.bool
 import com.deutschklinik.app.net.json
@@ -256,20 +257,63 @@ class GrammarStore(
         return have ?: throw LessonProblem(LessonProblem.Kind.Unavailable)
     }
 
+    private fun needsFix(n: Int): Boolean = catalog?.films?.get(n.toString())?.fix == true
+    private fun lessonStamp(script: String, fix: String?): Int = 31 * script.hashCode() + (fix?.hashCode() ?: 0)
+
+    /** Corrections of a lesson's texts and accepted answers (`k<n>-lesson|fix|-`, `grammatik.js:1389-1392`). */
+    private suspend fun fetchFix(n: Int): String? {
+        val u = account.user?.id; val path = "${dir(u)}/lessons/$n-fix.json"
+        val have = withContext(Dispatchers.IO) { files.readText(path) }
+        if (!account.signedIn && !site.openAccess) return have
+        val url = "${AppConfig.WORKER}/film-audio?chapter=$n"
+        val body = try {
+            withTimeoutOrNull(4000) {
+                if (account.signedIn) account.authed { tok ->
+                    try { http.get(url, mapOf("Authorization" to "Bearer $tok"), fresh = true).text }
+                    catch (e: HttpError) { throw ServerRefused(e.status, null, "fix") }
+                } else http.get(url, fresh = true).text
+            }
+        } catch (e: ServerRefused) {
+            if (e.status == 401 || e.status == 403) { files.delete(path); return null }
+            return have
+        } catch (e: HttpError) {
+            if (e.status == 401 || e.status == 403) { files.delete(path); return null }
+            return have
+        } catch (_: IOException) {
+            return have
+        } ?: return have
+        val say = attempt {
+            val root = AppJson.parseToJsonElement(body) as? JsonObject ?: return@attempt null
+            val cues = root.arr("cues") ?: return@attempt null
+            val cue = cues.firstOrNull { (it as? JsonObject)?.text("id") == "k$n-lesson|fix|-" } as? JsonObject ?: return@attempt null
+            val s = cue.text("say")?.takeIf { it.isNotBlank() } ?: return@attempt null
+            if (AppJson.parseToJsonElement(s) !is JsonObject) return@attempt null
+            s
+        }.getOrNull()
+        if (account.user?.id == u) attempt {
+            withContext(Dispatchers.IO) {
+                if (say != null) files.writeText(path, say) else files.delete(path)
+            }
+        }
+        return say
+    }
+
     private suspend fun load(n: Int, lang: String): Chapter {
         if (!startEngine(update = false)) throw LessonProblem(LessonProblem.Kind.Unavailable)
         val m = catalog?.chapters?.get(n) ?: throw LessonProblem(LessonProblem.Kind.NotReady)
         if (!m.ready) throw LessonProblem(LessonProblem.Kind.NotReady)
         if (!allowed(m)) throw LessonProblem(LessonProblem.Kind.Locked)
         val gen = generation
-        val (script, map) = coroutineScope {
+        val (script, map, fix) = coroutineScope {
             val s = async { fetch("chapter=$n", "$n.js") }
             val h = async { if (lang == "de" || m.vocab || !(m.ref || m.level in HELP_LEVELS)) null else attempt { translation(n, lang) }.getOrNull() }
-            s.await() to h.await()
+            val f = async { if (needsFix(n)) fetchFix(n) else null }
+            Triple(s.await(), h.await(), f.await())
         }
         if (gen != generation) throw LessonProblem(LessonProblem.Kind.Unavailable)
+        val stamp = lessonStamp(script, fix)
         return lessonLock.withLock {
-            if (registered[n] != script.hashCode()) { engine.register(n, script); registered[n] = script.hashCode() }
+            if (registered[n] != stamp) { engine.register(n, script, fix); registered[n] = stamp }
             view(engine.chapter(n, map), lang, map)
         }
     }
@@ -283,7 +327,30 @@ class GrammarStore(
 
     /** Opens a chapter, or checks again that the one on screen may be shown. */
     suspend fun chapter(n: Int): OpenChapter {
-        open[n]?.let { o -> attempt { fetch("chapter=$n", "$n.js") }.onFailure { if ((it as? LessonProblem)?.kind == LessonProblem.Kind.Refused) { open.remove(n); registered.remove(n); attempt { engine.forgetLessons(n) }; throw it } }; return o }
+        open[n]?.let { o ->
+            val refreshedScript = attempt { fetch("chapter=$n", "$n.js") }.onFailure {
+                if ((it as? LessonProblem)?.kind == LessonProblem.Kind.Refused) {
+                    open.remove(n); registered.remove(n); attempt { engine.forgetLessons(n) }; throw it
+                }
+            }.getOrNull()
+            if (needsFix(n) && o.sessions.values.all { it.result == null }) {
+                val fix = fetchFix(n)
+                val script = refreshedScript ?: withContext(Dispatchers.IO) { files.readText("${dir(account.user?.id)}/lessons/$n.js") }
+                if (script != null) {
+                    val stamp = lessonStamp(script, fix)
+                    if (registered[n] != stamp) {
+                        val lang = o.chapter.uiLang
+                        val map = if (lang == "de") null else attempt { translation(n, lang) }.getOrNull()
+                        o.chapter = lessonLock.withLock {
+                            engine.register(n, script, fix); registered[n] = stamp
+                            view(engine.chapter(n, map), lang, map)
+                        }
+                        o.sessions.clear()
+                    }
+                }
+            }
+            return o
+        }
         val gen = generation; val c = load(n, account.helpLang)
         if (gen != generation) throw LessonProblem(LessonProblem.Kind.Unavailable)
         return OpenChapter(n, c).also { open[n] = it }
@@ -297,7 +364,14 @@ class GrammarStore(
     }
 
     private suspend fun ensureRegistered(n: Int) {
-        if (registered[n] == null) { startEngine(update = false); val s = files.readText("${dir(account.user?.id)}/lessons/$n.js") ?: return; lessonLock.withLock { engine.register(n, s); registered[n] = s.hashCode() } }
+        if (registered[n] == null) {
+            startEngine(update = false)
+            val u = account.user?.id
+            val s = files.readText("${dir(u)}/lessons/$n.js") ?: return
+            val fix = if (needsFix(n)) files.readText("${dir(u)}/lessons/$n-fix.json") else null
+            val stamp = lessonStamp(s, fix)
+            lessonLock.withLock { engine.register(n, s, fix); registered[n] = stamp }
+        }
     }
 
     /** "Neu": empty again, with new sentences where the lesson makes them up. */
