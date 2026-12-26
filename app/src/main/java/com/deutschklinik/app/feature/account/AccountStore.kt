@@ -10,6 +10,7 @@ import com.deutschklinik.app.net.AppJson
 import com.deutschklinik.app.net.Http
 import com.deutschklinik.app.net.HttpError
 import com.deutschklinik.app.net.Supabase
+import com.deutschklinik.app.net.arr
 import com.deutschklinik.app.net.attempt
 import com.deutschklinik.app.net.bool
 import com.deutschklinik.app.net.json
@@ -446,6 +447,30 @@ class AccountStore(
         val o = org ?: return; val u = user ?: return
         q("/rest/v1/org_members?org_id=eq.${o.id}&user_id=eq.${u.id}", "DELETE"); org = null; load()
     }
+
+    /** Assignments for a school learner (`viewLearner()`, `konto.js:567`). Quietly empty offline or if not installed. */
+    suspend fun learnerAssignments(): List<com.deutschklinik.core.grammar.CourseStats.LearnerTask> {
+        if (!signedIn || profile?.orgId == null) return emptyList()
+        val rows = attempt { q("/rest/v1/assignments?select=*&order=due_at.asc.nullslast").rows() }.getOrDefault(emptyList())
+        return rows.mapNotNull { r ->
+            val id = r.text("id") ?: return@mapNotNull null
+            val title = r.text("title").orEmpty()
+            val dueRaw = r.text("due_at")?.takeIf { it.isNotBlank() }
+            val dueMs = dueRaw?.let { com.deutschklinik.core.Iso.ms(it) ?: parseDateOnly(it) }
+            val pm = r.long("pass_mark")?.toInt()?.takeIf { it > 0 }
+            val items = r.arr("items").orEmpty().filterIsInstance<JsonObject>().mapNotNull { itObj ->
+                val ch = com.deutschklinik.core.grammar.CourseStats.validChapter(itObj.long("ch")?.toInt()) ?: return@mapNotNull null
+                val ex = com.deutschklinik.core.grammar.CourseStats.validExercise(itObj.text("ex"))
+                val req = itObj.arr("required")?.mapNotNull { el -> (el as? JsonPrimitive)?.content?.let(com.deutschklinik.core.grammar.CourseStats::validExercise) }
+                com.deutschklinik.core.grammar.CourseStats.TaskItem(ch, ex, req)
+            }
+            com.deutschklinik.core.grammar.CourseStats.LearnerTask(id, title, dueRaw, dueMs, pm, items)
+        }
+    }
+
+    private fun parseDateOnly(s: String): Long? = attempt {
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.parse(s.take(10))?.time
+    }.getOrNull()
 
     // --- teachers and schools ---
 

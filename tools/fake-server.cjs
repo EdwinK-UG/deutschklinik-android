@@ -20,10 +20,11 @@ const T = {
   orgs: [{ id: id(101), owner: id(4), kind: 'school', name: 'Schule Blau', theme: '#0e7490', cover: 'waves', logo_url: null, tagline: 'German for work and life', about: 'An invented school for testing.', city: 'Kampala', country: 'Uganda', website: 'https://blau.example', contact_email: 'info@blau.example', pass_mark: 60, public: true, created_at: now() },
     { id: id(102), owner: id(3), kind: 'teacher', name: 'Tom Tafel', theme: '#7e22ce', cover: 'dots', logo_url: null, tagline: 'German teacher', about: '', city: 'Entebbe', country: 'Uganda', website: null, contact_email: null, pass_mark: 70, public: true, created_at: now() }],
   org_members: [{ org_id: id(101), user_id: id(2), member_role: 'learner', class_id: id(201), joined_at: now() }],
+  assignments: [{ id: id(301), org_id: id(101), class_id: id(201), title: 'Woche 1: Alltag', due_at: '2027-01-20T18:00:00Z', pass_mark: 65, items: [{ ch: 201 }, { ch: 1 }], created_at: now() }],
   user_data: [], grammar_results: [], learner_places: [], site_settings: [{ id: 1, features: {}, welcome: {} }],
 };
 const RPC = {
-  my_org: u => { const p = T.profiles.find(p => p.user_id === u?.id), o = T.orgs.find(o => o.id === p?.org_id); return o ? { ...o, owner: o.owner === u.id, class: { id: id(201), name: 'Klasse A2 Abend', level: 'A2', pass_mark: 65 } } : null; },
+  my_org: u => { const p = T.profiles.find(p => p.user_id === u?.id), o = T.orgs.find(o => o.id === p?.org_id); return o ? { ...o, owner: o.owner === u.id, class: { id: id(201), name: 'Klasse A2 Abend', level: 'A2', pass_mark: 65, term_name: 'Winterkurs 2026', starts_on: '2026-11-01', ends_on: '2027-02-15', schedule: 'Di & Do · 18:30', meeting_details: 'Raum 3 / Online-Link im Kurs' } } : null; },
   email_verification_status: u => ({ required: u.unconfirmed === true, verified: !u.unconfirmed, email: u.email, initial_pending: false }),
   request_email_verification: () => ({ queued: true }),
   confirm_email_token: (u, b) => { const w = users.find(x => x.id === b.p_user); if (!w || !/^f+$/.test(b.p_token)) return [400, { code: 'P0001', message: 'invalid or expired' }]; w.unconfirmed = false; return { ok: true }; },
@@ -41,7 +42,7 @@ const rowFilter = q => { const tests = []; for (const [k, v] of q) { if (['selec
 function rest(table, q, req, body, u) {
   const rows = T[table]; if (!rows) return [404, { code: 'PGRST205', message: 'no table ' + table }];
   const keep = rowFilter(q), prefer = req.headers.prefer || '', back = r => prefer.includes('return=representation') ? r : null;
-  if (req.method === 'GET') { let out = rows.filter(keep); const o = (q.get('order') || '').split('.')[0]; if (o) out = out.slice().sort((a, b) => (a[o] > b[o] ? 1 : -1) * (q.get('order').includes('desc') ? -1 : 1)); return [200, out.slice(0, +q.get('limit') || 1000)]; }
+  if (req.method === 'GET') { let out = rows.filter(keep); const ord = q.get('order') || '', o = ord.split('.')[0]; if (o) { const desc = ord.includes('.desc'); out = out.slice().sort((a, b) => { if (a[o] == null && b[o] == null) return 0; if (a[o] == null) return 1; if (b[o] == null) return -1; return (a[o] > b[o] ? 1 : a[o] < b[o] ? -1 : 0) * (desc ? -1 : 1); }); } return [200, out.slice(0, +q.get('limit') || 1000)]; }
   if (req.method === 'PATCH') { const hit = rows.filter(keep); hit.forEach(r => { Object.assign(r, body); if (table === 'user_data') r.revision++; }); return [200, back(hit)]; }
   if (req.method === 'DELETE') { const gone = rows.filter(keep); T[table] = rows.filter(r => !gone.includes(r)); if (table === 'org_members') gone.forEach(g => { const p = T.profiles.find(p => p.user_id === g.user_id); if (p) p.org_id = null; }); return [200, back(gone)]; }
   const list = [].concat(body), conflict = (q.get('on_conflict') || '').split(',').filter(Boolean), made = [];
@@ -91,11 +92,13 @@ async function handle(req, body) {
 module.exports = { T, RPC, users, id, now };
 for (const extra of ['./fake-schools.cjs', './fake-games.cjs']) { try { require(extra)(module.exports); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; } }
 http.createServer(async (req, res) => {
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS' };
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors); res.end(); return; }
   const chunks = []; for await (const c of req) chunks.push(c);
   const raw = Buffer.concat(chunks); let body = null; try { body = JSON.parse(raw.toString() || 'null'); } catch { body = raw; }
-  if (req.headers.origin) log('!! ORIGIN SENT', req.headers.origin);
+  if (req.headers.origin && req.headers['x-deutschklinik-client']) log('!! ORIGIN SENT', req.headers.origin);
   let out; try { out = await handle(req, body); } catch (e) { log('ERROR', e.message); out = [500, { message: 'fake server: ' + e.message }]; }
   const [status, data, type] = out; log(status, req.method, req.url.slice(0, 150));
   const buf = Buffer.isBuffer(data) ? data : data == null && status === 204 ? Buffer.alloc(0) : Buffer.from(JSON.stringify(data ?? null));
-  res.writeHead(status, { 'Content-Type': type || 'application/json', 'Content-Length': buf.length }); res.end(buf);
+  res.writeHead(status, { ...cors, 'Content-Type': type || 'application/json', 'Content-Length': buf.length }); res.end(buf);
 }).listen(PORT, '127.0.0.1', () => log('ready on', PORT));

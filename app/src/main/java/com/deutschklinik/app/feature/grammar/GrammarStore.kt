@@ -192,6 +192,12 @@ class GrammarStore(
         return startEngine(update = true) || catalog != null
     }
 
+    /** Whether chapter [n] is a vocabulary topic according to the cached or live catalogue; null when unknown. */
+    fun isVocabChapter(n: Int): Boolean? {
+        if (catalog == null) attempt { files.readText("site/catalog.json")?.let { catalog = AppJson.decodeFromString<Catalog>(it) } }
+        return catalog?.chapters?.get(n)?.vocab
+    }
+
     private suspend fun startEngine(update: Boolean): Boolean = startLock.withLock {
         if (started && (checked || !update)) return true
         if (!started) withContext(Dispatchers.IO) { stored() }?.let { s -> attempt { begin(s) } }

@@ -30,12 +30,15 @@ object Links {
             "w", "word" -> parts.firstOrNull()?.let { page(Route.Word(it), Tab.Words) }
             "cat", "category" -> parts.firstOrNull()?.let { page(Route.Category(it), Tab.Words) }
             "g", "grammar", "v", "vocab" -> {
-                val tab = if (uri.host!!.startsWith("v", true)) Tab.Vocab else Tab.Grammar
+                val vocHost = uri.host!!.startsWith("v", true)
                 val first = parts.firstOrNull()
+                val n = first?.toIntOrNull()
+                val isVocab = if (n != null) (graph.grammar.isVocabChapter(n) ?: (vocHost || n in 201..299)) else vocHost
+                val tab = if (isVocab) Tab.Vocab else Tab.Grammar
                 when {
                     first == null -> root(tab)
                     first == "fortschritt" || first == "progress" -> page(Route.Progress(tab == Tab.Vocab), tab)
-                    first.toIntOrNull() != null -> page(Route.Chapter(first.toInt(), parts.getOrNull(1)), tab)
+                    n != null -> page(Route.Chapter(n, parts.getOrNull(1)), tab)
                     else -> root(tab)
                 }
             }

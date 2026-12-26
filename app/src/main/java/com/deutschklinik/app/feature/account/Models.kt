@@ -45,6 +45,9 @@ data class Org(val raw: JsonObject) {
     val name = raw.text("name").orEmpty()
     val isSchool = raw.text("kind") == "school"
     val theme = raw.text("theme")?.takeIf { Regex("#[0-9a-fA-F]{6}").matches(it) }
+    val cover = raw.text("cover")?.takeIf { it.isNotBlank() } ?: "waves"
+    val orgType = raw.text("org_type")?.takeIf { it.isNotBlank() }
+    val welcome = raw.text("welcome")?.takeIf { it.isNotBlank() }
     val logo = raw.text("logo_url")?.takeIf(::safeUrl)
     val contactEmail = raw.text("contact_email")
     /** I own this page. */
@@ -52,6 +55,11 @@ data class Org(val raw: JsonObject) {
     private val course = raw.obj("class")
     val className = course?.text("name")
     val classLevel = Level.of(course?.text("level"))
+    val termName = course?.text("term_name")?.takeIf { it.isNotBlank() }
+    val startsOn = course?.text("starts_on")?.takeIf { it.isNotBlank() }
+    val endsOn = course?.text("ends_on")?.takeIf { it.isNotBlank() }
+    val schedule = course?.text("schedule")?.takeIf { it.isNotBlank() }
+    val meetingDetails = course?.text("meeting_details")?.takeIf { it.isNotBlank() }
     /** `passMark()` (`konto.js`): the class decides, then the school, else 70 %. */
     val passMark: Int = sequenceOf(course?.long("pass_mark"), raw.long("pass_mark")).firstOrNull { it != null && it > 0 }?.toInt() ?: 70
 

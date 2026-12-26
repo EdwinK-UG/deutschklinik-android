@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,6 +26,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.deutschklinik.app.LocalGraph
+import com.deutschklinik.app.feature.account.Role as AccountRole
+import com.deutschklinik.app.feature.grammar.PlaceCard
 import com.deutschklinik.app.state.CourseCounts
 import com.deutschklinik.app.state.Feature
 import com.deutschklinik.app.state.Level
@@ -43,29 +46,65 @@ import com.deutschklinik.app.ui.Eyebrow
 import com.deutschklinik.app.ui.Hairline
 import com.deutschklinik.app.ui.IconBtn
 import com.deutschklinik.app.ui.LevelBadge
+import com.deutschklinik.app.ui.Loading
 import com.deutschklinik.app.ui.LocalApp
 import com.deutschklinik.app.ui.LocalWide
 import com.deutschklinik.app.ui.Page
+import com.deutschklinik.app.ui.PageTitle
+import com.deutschklinik.app.ui.Screen
 import com.deutschklinik.app.ui.SectionTitle
 import com.deutschklinik.app.ui.SiteArt
 import com.deutschklinik.app.ui.TextLink
 import com.deutschklinik.app.ui.tr
+import kotlinx.coroutines.launch
+
+/** Home (`viewStart()`, `konto.js:1185-1192`): visitor welcome page, or learner/staff/founder home when signed in. */
+@Composable
+fun HomeScreen() {
+    val g = LocalGraph.current; val account = g.account; val app = LocalApp.current
+    if (!account.signedIn) { VisitorHome(); return }
+    val p = account.profile
+    if (p == null) {
+        Page {
+            if (account.unavailable) {
+                PageTitle(tr("Home", "Start"))
+                Text(tr("Your account could not be loaded.", "Dein Konto konnte nicht geladen werden."), Modifier.padding(vertical = 12.dp), color = Dk.c.mut, style = DkType.sub)
+                ChipRow(gap = 8.dp) {
+                    DkButton({ g.scope.launch { account.load() } }, icon = "rotate-ccw", busy = account.loading, text = tr("Retry connection", "Verbindung erneut versuchen"))
+                    DkButton({ app.openWords(WordsSection.Search) }, text = tr("Dictionary", "Wörterbuch"))
+                }
+            } else Loading(text = tr("Loading …", "Wird geladen …"))
+        }
+        return
+    }
+    when {
+        p.role == AccountRole.Founder -> Screen(Route.Founder)
+        p.isStaff -> Screen(Route.Classes())
+        else -> LearnerHomeScreen(p)
+    }
+}
 
 /** The visitor's home page (`viewWelcome()`, `konto.js:1132-1151`). */
 @Composable
-fun HomeScreen() = Page {
-    val wide = LocalWide.current
-    if (wide) Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        Column(Modifier.weight(1.1f)) { Hero() }
-        SiteArt("welcome-learn", Modifier.weight(1f).widthIn(max = 440.dp))
-    } else {
-        Hero()
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SiteArt("welcome-learn", Modifier.widthIn(max = 280.dp)) }
-        Spacer(Modifier.height(14.dp))
+private fun VisitorHome() {
+    val g = LocalGraph.current
+    val hasPlace = g.grammar.places.current != null
+    LaunchedEffect(hasPlace) { if (hasPlace) g.grammar.ensureCatalog() }
+    Page {
+        val wide = LocalWide.current
+        if (wide) Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.weight(1.1f)) { Hero() }
+            SiteArt("welcome-learn", Modifier.weight(1f).widthIn(max = 440.dp))
+        } else {
+            Hero()
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { SiteArt("welcome-learn", Modifier.widthIn(max = 280.dp)) }
+            Spacer(Modifier.height(14.dp))
+        }
+        if (hasPlace) PlaceCard(null, Modifier.padding(bottom = 14.dp))
+        TryGerman()
+        LiveClassesTeaser(wide)
+        More()
     }
-    TryGerman()
-    LiveClassesTeaser(wide)
-    More()
 }
 
 @Composable
@@ -125,7 +164,7 @@ private fun More() {
     Hairline()
     Accordion(tr("Find your level", "Finde dein Niveau"), levels, { levels = !levels }) {
         for (l in Level.entries) {
-            val n = CourseCounts.of(l)
+            val n = CourseCounts.of(l, LocalGraph.current.grammar.catalog)
             Row(Modifier.padding(bottom = 15.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 LevelBadge(l.name, Modifier.widthIn(min = 42.dp))
                 Column {

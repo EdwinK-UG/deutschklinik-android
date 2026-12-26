@@ -3,6 +3,7 @@
 .kotlin/
 build/
 captures/
+review/
 *.apk
 *.aab
 *.hprof

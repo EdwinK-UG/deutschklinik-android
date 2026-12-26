@@ -27,5 +27,10 @@ enum class Level {
 object CourseCounts {
     data class Count(val grammar: Int, val vocab: Int)
     private val bundled = mapOf(Level.A1 to Count(30, 16), Level.A2 to Count(20, 13), Level.B1 to Count(35, 10), Level.B2 to Count(66, 0), Level.C1 to Count(48, 13))
-    fun of(l: Level): Count = bundled.getValue(l)
+    fun of(l: Level, catalog: com.deutschklinik.core.grammar.Catalog? = null): Count {
+        if (catalog == null) return bundled.getValue(l)
+        val cs = catalog.groups.flatMap { it.chapters }.filter { it.level == l.name && !it.ref }
+        if (cs.isEmpty()) return bundled.getValue(l)
+        return Count(grammar = cs.count { !it.vocab }, vocab = cs.count { it.vocab })
+    }
 }

@@ -12,10 +12,10 @@ live site wins.
 | 2 Dictionary, offline, English, audio, pictures, word map | done, `9bf5435` |
 | 3 Accounts, settings, deletion, study sync | done, `0ffbeb6`; left-overs in section 6 |
 | 4 Grammar: 199 chapters, 13 lists, grading, results, languages, Weitermachen | done, `2df6632`. Full unit tests, 5 device tests, lint: passed then |
-| 5 Lists, flashcards, vocabulary | written, last commit "wip". **The newest edits have never been compiled**; see section 5 |
+| 5 Lists, flashcards, vocabulary, learner home & course page | done. Unit tests, lint, 9 device tests (`ExercisesTest` + `Stage5Test`), and side-by-side checks passed; APK in `dist/Deutschklinik-stage5.apk` |
 | 6 Games · 7 Films · 8 Schools · 9 Speaking · 10 Founder · 11 Release preparation · final review | not started; their routes show a placeholder (`ComingScreen` in `ui/Screens.kt`) |
 
-`dist/` (not in git) holds the APKs of stages 1 and 4. Never done: Android 7.0, 11 and 17, a real phone, 32-bit, a sign-in
+`dist/` (not in git) holds the APKs of stages 1, 4 and 5. Never done: Android 7.0, 11 and 17, a real phone, 32-bit, a sign-in
 on the real server.
 
 ## 2. Build, run, look
@@ -47,8 +47,7 @@ on the real server.
 - **Lessons:** the site's own scripts are fetched at run time (`net/SiteVersions.kt`) and run in QuickJS with no access to the
   device (`feature/grammar/LessonEngine.kt`, `assets/js/lesson-env.js`, `lesson-bridge.js`); the result becomes Kotlin data.
   Checked today: the hook still works with the site's `grammatik.js` of 26 December.
-- Grading is a Kotlin port, proved by tables the website's own code writes (`tools/*-parity.cjs`). These tools read the
-  website's `HEAD`; that checkout is now behind the live site, so read `origin/main` instead when you run them again.
+- Grading is a Kotlin port, proved by tables the website's own code writes (`tools/*-parity.cjs`). All three parity scripts now read `origin/main` (`182b5d0`) and pass.
 - Traps: Android's `\s` and `\d` differ from JavaScript's (use `JsRegex`/`JsText`); no `java.time` below API 26 (use `Iso`);
   Android 7.0 needs the bundled ISRG certificate; Compose trims the first and last line of a text; `Rive.init(context)` must
   run before the first figure; a chapter's id is not its number (id 5 is "Kapitel 18"; `A1B1_NO`).
@@ -119,18 +118,16 @@ pictures (`assets/scene/cast/mia-a1`, `finn-a2`, code `a1/mia.js`). k176 and k41
 
 The iPhone app stops at 4 December (`5ca903f`): a good blueprint for the player (`Features/Scenes/`), but it has none of the above.
 
-## 5. Stage 5: what is left
+## 5. Stage 5: done
 
-1. Compile. The last edits (26 December) are untested: icon pictures (`LessonPicture`, `picOf` in `lesson-bridge.js`), a
-   `modifier` for `CardGrid`, round buttons on the C1 pages (`WorldButton`, `Underlined`), word text centred in `WordEntry`.
-2. Look at every screen beside the site: C1 word world (`v/261`: rounds, tray, cards), Words with Search, Topics, Lists and
-   Cards, a list, a study session (normal and C1 cards), "Add to list" signed out and in (the wish goes on after sign-in),
-   topic pages with tables, notices, family tree (202) and bar chart (233), their exercises, flashcards from a topic. Then dark,
-   German and English, 200 % text, 800 dp. Topic 201 has been looked at.
-3. Links to `g/201`-style vocabulary ids mark the Grammar button; choose the button from the catalogue (`Links.kt`).
-4. **Not written:** the learner's home (`viewLearner`) and the course page (`viewCourse`, `Route.Course`) from `konto.js`.
-   Days in a row count from today back; today may still be missing.
-5. Many drawings at once made the picture cards slow on Android Lite; measure in stage 11.
+1. Compiled and verified: icon pictures (`LessonPicture`, `picOf`), `CardGrid`, C1 buttons (`WorldButton`, `Underlined`),
+   word lists, flashcards (normal dictionary & C1 *Wortwelt* cards), classic topics (201, 202 family tree `data-cap`, 233),
+   C1 *Wortwelt* (261), signed-out "Add to list" -> sign-in wish resume, and B2 vocabulary "coming soon".
+2. Catalogue-based deep-link routing in `Links.kt` (`GrammarStore.isVocabChapter`) + live course counts (`Levels.kt`).
+3. Learner's home (`LearnerHomeScreen.kt`: independent `.kd-hero`, school `.kd-hero.school-hero`, `PlaceCard`, term card,
+   4 KPIs with streak counting back from today even when today is missing, assignments, courses, tools) and course page
+   (`CourseScreen.kt`, `Route.Course`, phone & 800 dp tablet). Side-by-side screenshots saved in `review/stage5-*.png`.
+4. Performance measurement for picture cards on Android Lite remains scheduled for stage 11.
 
 ## 6. Left-overs of earlier stages
 

@@ -13,6 +13,7 @@ import com.deutschklinik.app.feature.dictionary.WordScreen
 import com.deutschklinik.app.feature.grammar.ChapterScreen
 import com.deutschklinik.app.feature.grammar.OverviewScreen
 import com.deutschklinik.app.feature.grammar.ProgressScreen
+import com.deutschklinik.app.feature.home.CourseScreen
 import com.deutschklinik.app.feature.home.HomeScreen
 import com.deutschklinik.app.feature.study.DecksPage
 import com.deutschklinik.app.feature.study.ListPage
@@ -52,6 +53,7 @@ fun Screen(route: Route) {
         is Route.Progress -> Gated(if (route.vocab) Feature.Vocab else Feature.Grammar) { ProgressScreen(route.vocab) }
         is Route.ListDetail -> Gated(Feature.Lists) { ListPage(route.id) }
         is Route.Study -> Gated(Feature.Cards) { StudyPage(route.deckId) }
+        is Route.Course -> CourseScreen(route.level)
         is Route.Settings -> SettingsScreen(route)
         is Route.EmailConfirm -> MailConfirmScreen(route)
         else -> ComingScreen(route.toString())

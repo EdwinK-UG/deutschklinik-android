@@ -113,7 +113,7 @@ class StudyActions(private val g: AppGraph) {
         if (!allowed(Feature.Cards)) return
         if (words.isEmpty()) { app.showToast(app.t("No words selected", "Keine Wörter gewählt")); return }
         val id = id(); editDecks { put(id, deck(name, words.associateWith { Cards.new(now()) })) }
-        app.showToast(app.t("${words.size} cards created", "${words.size} Karten erstellt")); study(id)
+        app.showToast("${words.size} " + if (words.size == 1) app.t("card created", "Karte erstellt") else app.t("cards created", "Karten erstellt")); study(id)
     }
 
     /** One word into the deck "Schnell-Lernen" (`quickCard()`). */
