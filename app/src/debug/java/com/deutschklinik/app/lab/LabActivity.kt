@@ -53,7 +53,7 @@ class LabActivity : ComponentActivity() {
                         val i = async { graph.http.getText("${AppConfig.SITE}/grammatik/illustrations.js") }
                         val v = async { graph.http.getText("${AppConfig.SITE}/grammatik/vocabulary-art.js") }
                         val h = async { graph.http.getText("${AppConfig.SITE}/js/lesson-help.js") }
-                        SiteScripts(g.await(), c.await(), i.await(), v.await(), h.await())
+                        SiteScripts(g.await(), c.await(), i.await(), v.await(), h.await(), null)
                     }
                     say("scripts fetched in ${ms(t0)} ms, ${(s.grammar.length + s.catalog.length + s.illustrations.length) / 1000} KB")
                     val engine = LessonEngine { assets.open(it).bufferedReader().readText() }

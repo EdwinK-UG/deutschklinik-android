@@ -24,6 +24,7 @@ class SiteScripts(
     val illustrations: String,
     val vocabularyArt: String?,
     val lessonHelp: String?,
+    val vocabulary: String?,
 )
 
 class LessonScriptError(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -49,6 +50,7 @@ class LessonEngine(private val asset: (String) -> String) {
                 q.run(s.catalog + "\nwindow.__DK_LESSON_EXERCISES = typeof LESSON_EXERCISES !== 'undefined' ? LESSON_EXERCISES : {};", "catalog")
                 q.run(s.illustrations, "illustrations")
                 s.vocabularyArt?.let { runCatching { q.run(it, "vocabulary-art") } }
+                s.vocabulary?.let { runCatching { q.run(it, "vocabulary") } }
                 s.lessonHelp?.let { if (runCatching { q.run(it, "lesson-help") }.isFailure) q.run("delete window.LessonHelp;", "env") }
                 q.run(hooked, "grammatik")
                 q.run(asset("js/lesson-bridge.js"), "bridge")
@@ -79,6 +81,14 @@ class LessonEngine(private val asset: (String) -> String) {
 
     /** A vocabulary topic as the bridge writes it; the vocabulary screens decode it. */
     suspend fun vocabulary(n: Int): String = use { it.text("window.__DK_SERIALIZE_VOCAB_CHAPTER($n)") }
+
+    /** The drawing of a C1 word; [hide]: without the parts that give its meaning away. */
+    suspend fun worldArt(n: Int, id: String, hide: Boolean): String? = use { it.text("window.__DK_WORLD_ART($n, ${JsonPrimitive(id).script()}, $hide)").takeIf(String::isNotEmpty) }
+    /** The drawing for a word saved on a flashcard. */
+    suspend fun payloadArt(card: String): String? = use { it.text("window.__DK_PAYLOAD_ART(${JsonPrimitive(card).script()})").takeIf(String::isNotEmpty) }
+    /** The questions of a C1 round, made by the website's own `questions()`. */
+    suspend fun worldQuestions(n: Int, ids: List<String>, count: Int, mode: String): String =
+        use { it.text("window.__DK_WORLD_QUESTIONS($n, ${JsonArray(ids.map(::JsonPrimitive)).script()}, $count, ${JsonPrimitive(mode).script()})") }
 
     suspend fun regenerate(n: Int, exercise: String): Regenerated? = use { q ->
         q.text("window.__DK_REGEN_EXERCISE($n, ${JsonPrimitive(exercise).script()})").takeIf { it != "null" }?.let { AppJson.decodeFromString<Regenerated>(it) }

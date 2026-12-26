@@ -71,6 +71,7 @@ import com.deutschklinik.app.LocalGraph
 import com.deutschklinik.app.R
 import com.deutschklinik.app.feature.account.AccountSheet
 import com.deutschklinik.app.feature.account.LevelSheets
+import com.deutschklinik.app.feature.study.StudySheets
 import com.deutschklinik.app.state.AppConfig
 import com.deutschklinik.app.state.Route
 import com.deutschklinik.app.state.SheetMode
@@ -97,6 +98,7 @@ fun Shell() {
         }
         AccountSheet()
         LevelSheets()
+        StudySheets()
         Toast(Modifier.align(Alignment.BottomCenter))
     }
 }

@@ -14,9 +14,16 @@ import com.deutschklinik.app.feature.grammar.ChapterScreen
 import com.deutschklinik.app.feature.grammar.OverviewScreen
 import com.deutschklinik.app.feature.grammar.ProgressScreen
 import com.deutschklinik.app.feature.home.HomeScreen
+import com.deutschklinik.app.feature.study.DecksPage
+import com.deutschklinik.app.feature.study.ListPage
+import com.deutschklinik.app.feature.study.ListsPage
+import com.deutschklinik.app.feature.study.StudyPage
+import com.deutschklinik.app.feature.study.TopicsPage
+import com.deutschklinik.app.feature.study.WordsTabs
 import com.deutschklinik.app.state.Feature
 import com.deutschklinik.app.state.Route
 import com.deutschklinik.app.state.Tab
+import com.deutschklinik.app.state.WordsSection
 
 /** Which tabs are shown: visitors get Home, Search and Games, members all five. */
 fun tabsFor(g: AppGraph): List<Tab> {
@@ -43,6 +50,8 @@ fun Screen(route: Route) {
         is Route.Category -> TopicScreen(route.id)
         is Route.Chapter -> ChapterGate(route.n) { ChapterScreen(route) }
         is Route.Progress -> Gated(if (route.vocab) Feature.Vocab else Feature.Grammar) { ProgressScreen(route.vocab) }
+        is Route.ListDetail -> Gated(Feature.Lists) { ListPage(route.id) }
+        is Route.Study -> Gated(Feature.Cards) { StudyPage(route.deckId) }
         is Route.Settings -> SettingsScreen(route)
         is Route.EmailConfirm -> MailConfirmScreen(route)
         else -> ComingScreen(route.toString())
@@ -54,7 +63,12 @@ fun Screen(route: Route) {
 private fun ChapterGate(n: Int, content: @Composable () -> Unit) = Gated(if (LocalGraph.current.grammar.catalog?.chapters?.get(n)?.vocab == true) Feature.Vocab else Feature.Grammar, content)
 
 @Composable
-private fun WordsRoot() = SearchScreen()
+private fun WordsRoot() = when (LocalApp.current.wordsSection) {
+    WordsSection.Search -> SearchScreen { WordsTabs() }
+    WordsSection.Topics -> TopicsPage()
+    WordsSection.Lists -> Gated(Feature.Lists) { ListsPage() }
+    WordsSection.Cards -> Gated(Feature.Cards) { DecksPage() }
+}
 
 @Composable
 private fun ComingScreen(name: String) = Page { PageTitle(name); Text("…", color = Dk.c.mut) }

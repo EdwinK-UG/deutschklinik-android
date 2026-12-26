@@ -359,6 +359,8 @@ fun TopicScreen(id: String) = Page {
         DkField(filter, { filter = it; limit = 60 }, Modifier.padding(bottom = 16.dp), label = tr("Find a word in this collection", "Ein Wort in dieser Sammlung finden"), placeholder = tr("Find a word …", "Ein Wort finden …"),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search))
         if (shown.isEmpty()) Text(tr("No matching words.", "Keine passenden Wörter."), color = c.mut, style = DkType.sub)
+        val g = LocalGraph.current; val name = index.topic(id)?.label ?: id
+        if (!g.account.isOff(com.deutschklinik.app.state.Feature.Lists)) DkButton({ g.study.saveTopic(id, name, all.map { it.word }) }, Modifier.padding(bottom = 14.dp), small = true, icon = "list-plus", text = tr("Save collection", "Sammlung speichern"))
         Grid(shown.take(limit), if (LocalWide.current) 2 else 1, 9.dp) { e, m -> WordRow(e, m) { app.open(Route.Word(e.word), Tab.Words) } }
         if (shown.size > limit) DkButton({ limit += 60 }, Modifier.padding(top = 14.dp), text = tr("More words", "Weitere Wörter"))
     }

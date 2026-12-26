@@ -19,10 +19,10 @@ import com.deutschklinik.core.dictionary.Headword
 /** Study as a card, add to a list, open the word's topic. */
 @Composable
 fun WordActions(index: DictIndex, e: Headword) {
-    val app = LocalApp.current
+    val app = LocalApp.current; val g = LocalGraph.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        DkButton({ app.presentSheet(SheetMode.SignIn) }, kind = BtnKind.Primary, small = true, icon = "zap", text = tr("Study as a card", "Als Karte lernen"))
-        DkButton({ app.presentSheet(SheetMode.SignIn) }, small = true, icon = "plus", text = tr("Add to list", "Zur Liste"))
+        DkButton({ g.study.quickCard(e.word) }, kind = BtnKind.Primary, small = true, icon = "zap", text = tr("Study as a card", "Als Karte lernen"))
+        DkButton({ g.study.wantToAdd(e.word) }, small = true, icon = "plus", text = tr("Add to list", "Zur Liste"))
         index.topic(e.topic)?.let { t -> DkButton({ app.open(Route.Category(t.id), Tab.Words) }, small = true, icon = topicIcon(t.id), text = t.label) }
     }
 }

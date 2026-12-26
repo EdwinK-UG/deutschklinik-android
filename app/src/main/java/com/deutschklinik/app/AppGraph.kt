@@ -11,6 +11,8 @@ import com.deutschklinik.app.feature.dictionary.EnglishStore
 import com.deutschklinik.app.feature.dictionary.PictureStore
 import com.deutschklinik.app.feature.dictionary.Speaker
 import com.deutschklinik.app.feature.grammar.GrammarStore
+import com.deutschklinik.app.feature.study.StudyActions
+import com.deutschklinik.app.feature.vocabulary.VocabStore
 import com.deutschklinik.app.net.Http
 import com.deutschklinik.app.net.SiteVersions
 import com.deutschklinik.app.net.Supabase
@@ -41,6 +43,9 @@ class AppGraph(val context: Context) {
     val account = AccountStore(Supabase(http), http, KeystoreVault(files), files, prefs, app, site, scope)
 
     val grammar = GrammarStore(http, versions, files, account, site, scope) { context.assets.open(it).bufferedReader().use { r -> r.readText() } }
+
+    val study = StudyActions(this)
+    val vocabulary = VocabStore(this)
 
     /** Gives a fresh access token while someone is signed in, else null. */
     val session: (suspend () -> String)? get() = if (account.signedIn) ({ account.token() }) else null

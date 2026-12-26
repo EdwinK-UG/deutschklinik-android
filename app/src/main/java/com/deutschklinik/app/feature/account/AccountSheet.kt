@@ -215,7 +215,7 @@ private fun NewPassword() {
 
 @Composable
 private fun SignUp() {
-    val app = LocalApp.current; val account = LocalGraph.current.account; val step = rememberStep(); val c = Dk.c
+    val app = LocalApp.current; val study = LocalGraph.current.study; val account = LocalGraph.current.account; val step = rememberStep(); val c = Dk.c
     val invite = account.invite
     var role by remember(invite) { mutableStateOf(invite?.fixedRole ?: Role.of(app.signUpRole) ?: Role.Learner) }
     var name by rememberSaveable { mutableStateOf(if (invite?.toOrg == false && role != Role.School) invite.json.text("name").orEmpty() else "") }
@@ -248,7 +248,7 @@ private fun SignUp() {
         val data = account.signUpData(role, name, level.takeIf { invite?.toOrg != true || invite.className == null }, help.takeIf { role == Role.Learner }, details)
         step.run {
             val now = account.signUp(email, password, data, logo.takeIf { role != Role.Learner }) { app.sheet = null; app.showToast(app.t("Account created", "Konto erstellt")); app.popToRoot(Tab.Start); app.tab = Tab.Start }
-            if (!now) inbox = true
+            if (!now) { study.keepWish(); inbox = true }
         }
     }
 

@@ -157,9 +157,9 @@ class GrammarStore(
     }
 
     fun record(n: Int, s: ExerciseSession) {
-        val r = s.result ?: return
-        results.record(n, s.exercise.id, r.score, r.total, r.passed, r.items.map { it.given }); note(n, "ue-${s.exercise.id}"); tick++; sync()
+        val r = s.result ?: return; record(n, s.exercise.id, r.score, r.total, r.passed, r.items.map { it.given })
     }
+    fun record(n: Int, ex: String, score: Int, total: Int, passed: Boolean, given: List<String>) { results.record(n, ex, score, total, passed, given); note(n, "ue-$ex"); tick++; sync() }
 
     fun note(n: Int, part: String? = null) {
         val m = catalog?.chapters?.get(n) ?: return; if (!m.ready || m.ref) return
@@ -178,11 +178,11 @@ class GrammarStore(
     }
 
     // --- chapter list ---
-    private val scripts = mapOf("grammar" to "grammatik/grammatik.js", "catalog" to "grammatik/catalog.js", "illustrations" to "grammatik/illustrations.js", "art" to "grammatik/vocabulary-art.js", "help" to "js/lesson-help.js")
+    private val scripts = mapOf("grammar" to "grammatik/grammatik.js", "catalog" to "grammatik/catalog.js", "illustrations" to "grammatik/illustrations.js", "art" to "grammatik/vocabulary-art.js", "world" to "grammatik/vocabulary.js", "help" to "js/lesson-help.js")
     private fun stamp() = scripts.values.joinToString(",") { versions.version(it).orEmpty() }
     private fun stored(): SiteScripts? {
         fun f(k: String) = files.readText("site/$k.js")
-        return SiteScripts(f("grammar") ?: return null, f("catalog") ?: return null, f("illustrations") ?: return null, f("art"), f("help"))
+        return SiteScripts(f("grammar") ?: return null, f("catalog") ?: return null, f("illustrations") ?: return null, f("art"), f("help"), f("world"))
     }
 
     /** Shows the chapter list: the stored one at once, then a newer one from the website. */
@@ -200,7 +200,7 @@ class GrammarStore(
         if (online && (!started || files.readText("site/stamp") != stamp())) attempt {
             val want = stamp()
             val got = coroutineScope { scripts.map { (k, path) -> async { k to attempt { http.getText(versions.url(path)) } } }.map { it.await() } }.toMap()
-            begin(SiteScripts(got.getValue("grammar").getOrThrow(), got.getValue("catalog").getOrThrow(), got.getValue("illustrations").getOrThrow(), got.getValue("art").getOrNull(), got.getValue("help").getOrNull()))
+            begin(SiteScripts(got.getValue("grammar").getOrThrow(), got.getValue("catalog").getOrThrow(), got.getValue("illustrations").getOrThrow(), got.getValue("art").getOrNull(), got.getValue("help").getOrNull(), got.getValue("world").getOrNull()))
             withContext(Dispatchers.IO) {
                 for ((k, t) in got) t.getOrNull()?.let { files.writeText("site/$k.js", it) }
                 files.writeText("site/stamp", want)
@@ -302,6 +302,11 @@ class GrammarStore(
 
     suspend fun freeNotes(n: Int, x: String, text: String, lang: String) = attempt { ensureRegistered(n); engine.freeNotes(n, x, text, lang) }.getOrDefault(emptyList())
     suspend fun vocabulary(n: Int): String { load(n, "de"); return lessonLock.withLock { engine.vocabulary(n) } }
+
+    // C1 topics
+    suspend fun worldArt(n: Int, id: String, hide: Boolean): String? { ensureRegistered(n); return engine.worldArt(n, id, hide) }
+    suspend fun payloadArt(card: String): String? = if (startEngine(update = false)) engine.payloadArt(card) else null
+    suspend fun worldQuestions(n: Int, ids: List<String>, count: Int, mode: String): String { ensureRegistered(n); return engine.worldQuestions(n, ids, count, mode) }
 
     companion object { private val HELP_LEVELS = setOf("A1", "A2", "B1") }
 }

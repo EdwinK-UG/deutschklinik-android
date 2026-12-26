@@ -51,6 +51,9 @@ class Speaker(private val context: Context, private val http: Http, private val 
 
     fun sentence(text: String, key: String = text) = start(key, text) { clip(text) }
 
+    /** A word with its own recording; without one, or offline, the recorded voice or the phone's. */
+    fun recording(url: String?, label: String) = start(label, label) { url?.takeIf { it.startsWith("https://") }?.let { fetch(it, "r-" + hash("MD5", it), 4000) } ?: clip(label) }
+
     /** Loads a word's recording ahead, so the button answers at once. */
     fun warm(w: String) { val t = DictText.plainWord(w); if (t.isNotEmpty() && t.none(JsText::isSpace) && t !in noRecording) scope.launch { commons(t) } }
 

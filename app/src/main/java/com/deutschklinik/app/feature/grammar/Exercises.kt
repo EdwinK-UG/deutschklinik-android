@@ -87,6 +87,7 @@ import com.deutschklinik.app.ui.AskSheet
 import com.deutschklinik.app.ui.BtnKind
 import com.deutschklinik.app.ui.Dk
 import com.deutschklinik.app.ui.DkButton
+import com.deutschklinik.app.ui.DkCheck
 import com.deutschklinik.app.ui.DkShapeLg
 import com.deutschklinik.app.ui.DkShapeMd
 import com.deutschklinik.app.ui.DkType
@@ -260,7 +261,7 @@ private fun ItemRow(x: Exercise, s: ExerciseSession, i: Int, room: Dp, answer: (
 }
 
 @Composable
-private fun ItemPicture(svg: String) = SvgImage(svg, Modifier.widthIn(max = 96.dp).padding(bottom = 6.dp))
+private fun ItemPicture(svg: String) = LessonPicture(svg, Modifier.widthIn(max = 96.dp).padding(bottom = 6.dp))
 
 private fun ExerciseSession.texts(i: Int): List<String> = (answers.getOrNull(i) as? Answer.Texts)?.values.orEmpty()
 private fun ExerciseSession.seed(i: Int) = Random(System.identityHashCode(items) * 31 + i)
@@ -436,7 +437,7 @@ private fun SelectItem(s: ExerciseSession, i: Int, item: Item.Select, answer: (I
             val on = k in now
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(DkShapeMd).background(if (on) c.acSoft else c.card).border(1.dp, if (on) c.ac else c.line, DkShapeMd).clickable(enabled = !s.shown, role = Role.Checkbox) { answer(i, Answer.Picks(if (on) now - k else now + k)) }
                 .semantics { selected = on }.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(19.dp).clip(RoundedCornerShape(5.dp)).background(if (on) c.primary else c.card).border(1.5.dp, if (on) c.primary else c.faint, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) { if (on) LucideIcon("check", size = 14.dp, tint = c.onPrimary) }
+                DkCheck(on)
                 Text(o, Modifier.weight(1f), color = c.fg, style = DkType.news(17.5f, line = 1.4f))
             }
         }

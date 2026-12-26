@@ -126,7 +126,10 @@ class AppState(private val prefs: SharedPreferences) {
 
     /** The chapter a game is started for (`GRAM.practice()`). */
     var practiceChapter by mutableStateOf<Int?>(null)
-    fun practice(chapter: Int, live: Boolean) { practiceChapter = chapter; openFresh(Route.GameSetup(if (live) "host" else "solo"), Tab.Games) }
+    /** Chosen words of a C1 topic: the game asks only for these. */
+    var practiceWords by mutableStateOf<List<String>>(emptyList())
+    fun practiceWords(chapter: Int, ids: List<String>) { practice(chapter, false); practiceWords = ids }
+    fun practice(chapter: Int, live: Boolean) { practiceChapter = chapter; practiceWords = emptyList(); openFresh(Route.GameSetup(if (live) "host" else "solo"), Tab.Games) }
 
     fun showToast(message: String) { toast = message; toastId++ }
     fun clearToast(id: Int) { if (id == toastId) toast = null }

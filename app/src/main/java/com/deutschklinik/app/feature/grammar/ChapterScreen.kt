@@ -64,6 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.deutschklinik.app.LocalGraph
 import com.deutschklinik.app.state.Level
+import com.deutschklinik.app.feature.vocabulary.TopicPage
+import com.deutschklinik.app.feature.vocabulary.WorldPage
+import com.deutschklinik.app.net.attempt
 import com.deutschklinik.app.state.Route
 import com.deutschklinik.app.state.SheetMode
 import com.deutschklinik.app.state.Tab
@@ -328,11 +331,11 @@ fun PillButton(text: String, icon: String?, onClick: () -> Unit, dashed: Boolean
 }
 
 @Composable
-fun SectionHead(number: Int, name: String, closed: Boolean, toggle: () -> Unit) {
+fun SectionHead(number: Int, name: String, closed: Boolean, note: String? = null, toggle: () -> Unit) {
     val c = Dk.c; val state = if (closed) tr("closed", "geschlossen") else tr("open", "geöffnet")
     Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp).heightIn(min = 48.dp).clip(DkShapeMd).clickable(role = Role.Button, onClick = toggle).semantics { heading(); stateDescription = state }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
         Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(c.fg), contentAlignment = Alignment.Center) { Text("$number", color = c.bg, style = DkType.inter(15.2f, FontWeight.Bold, 1f)) }
-        Text(name, color = c.fg, style = DkType.fraunces(24.8f)); LucideIcon("chevron-down", Modifier.rotate(if (closed) -90f else 0f), size = 19.dp, tint = c.faint)
+        Text(name, Modifier.weight(1f, fill = false), color = c.fg, style = DkType.fraunces(24.8f)); if (note != null) Text(note, color = c.mut, style = DkType.small); LucideIcon("chevron-down", Modifier.rotate(if (closed) -90f else 0f), size = 19.dp, tint = c.faint)
     }
 }
 
@@ -373,7 +376,7 @@ private fun Rounds(o: OpenChapter, u: LessonWords) {
 }
 
 @Composable
-private fun SpeakCard(o: OpenChapter, s: SpeakSection, i: Int, u: LessonWords, modifier: Modifier) {
+fun SpeakCard(o: OpenChapter, s: SpeakSection, i: Int, u: LessonWords, modifier: Modifier) {
     val c = Dk.c; val g = LocalGraph.current; val it = s.items[i]; val shown = o.spoken[i]; val line = if (shown == 'a') it.alt.orEmpty() else it.say
     fun turn(k: Char, text: String) { o.spoken[i] = k; g.speaker.stop(); g.speaker.sentence(Grader.plain(text)); g.grammar.note(o.n, "grs-s") }
     Column(modifier.clip(DkShapeLg).background(c.card).border(1.dp, c.line, DkShapeLg).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -459,6 +462,12 @@ private fun RefRow(cells: List<String>, head: List<String>, columns: List<ListCo
     }) { WholeWord(first, style.copy(fontWeight = FontWeight.Medium)); for (i in 1 until head.size) MarkupText(remember(cells) { Markup.fmt(cells.getOrElse(i) { "" }) }, style) }
 }
 
-/** Vocabulary topics follow in stage 5. */
+/** A vocabulary topic: A1–B1 with word list and exercises, C1 as a "Wortwelt". */
 @Composable
-fun VocabScreen(o: OpenChapter, m: ChapterMeta?, part: String?) = Page { BackLink(true); Text(m?.title.orEmpty(), color = Dk.c.fg, style = DkType.page) }
+private fun VocabScreen(o: OpenChapter, m: ChapterMeta?, part: String?) {
+    val g = LocalGraph.current; var ready by remember(o) { mutableStateOf(g.vocabulary.topicState(o) != null || g.vocabulary.worldState(o) != null) }; var failed by remember(o) { mutableStateOf(false) }; var again by remember { mutableIntStateOf(0) }
+    LaunchedEffect(o, again) { if (!ready) { failed = false; attempt { g.vocabulary.open(o) }.onSuccess { ready = true }.onFailure { android.util.Log.w("Grammar", "topic ${o.n}", it); failed = true } } }
+    val topic = if (ready) g.vocabulary.topicState(o) else null; val world = if (ready) g.vocabulary.worldState(o) else null
+    if (topic != null) TopicPage(o, topic, part) else if (world != null) WorldPage(o, world, part)
+    else if (failed) ChapterProblem(m, o.n, LessonProblem.Kind.Unavailable) { again++ } else Page(footer = false) { BackLink(true); Loading(text = tr("Loading lesson …", "Kapitel wird geladen …")) }
+}

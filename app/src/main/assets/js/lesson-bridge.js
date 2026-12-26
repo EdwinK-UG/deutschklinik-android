@@ -176,6 +176,15 @@
       return out;
     };
 
+    // The picture of a word: a drawing, or an icon on the article's colour (`VKIT.tile`) as "icon:name:der".
+    const picOf = (c, w) => {
+      window.ic = n => '<i data-lucide="' + n + '"></i>';
+      try {
+        const p = String(c.pic(w) || ""); if (p.includes("<svg")) return p;
+        const m = /vk-ico (\w+)"[^>]*><i data-lucide="([\w-]+)"/.exec(p); return m ? "icon:" + m[2] + ":" + m[1] : null;
+      } catch (e) { return null; } finally { delete window.ic; }
+    };
+
     // c: the chapter, for `{p:word}` item pictures (`cur.pic(word)` in itemHTML, grammatik.js).
     window.__DK_SERIALIZE_EX_ITEMS = function(type, items, c) {
       return (items || []).map(it => {
@@ -183,7 +192,7 @@
           const o = { str: it };
           if ((type === 'choice' || type === 'fill') && c && typeof c.pic === 'function') {
             const m = /^\{p:([^|}]+)[^}]*\}/.exec(it);
-            if (m) { try { const pic = String(c.pic(m[1]) || ""); if (pic.includes("<svg")) o.picSVG = pic; } catch (e) {} }
+            if (m) { const pic = picOf(c, m[1]); if (pic) o.picSVG = pic; }
           }
           return o;
         }
@@ -332,44 +341,31 @@
       if (c.vocabularyVersion === 2) {
         let heroSVG = null;
         try { if (window.C1_ART && typeof window.C1_ART.hero === 'function') heroSVG = window.C1_ART.hero(c.n - 260); } catch (e) {}
-        const words = (c.words || []).map(e => {
-          let svg = null, hideSVG = null;
-          try { if (window.C1_ART && typeof window.C1_ART.draw === 'function') { svg = window.C1_ART.draw(e); hideSVG = window.C1_ART.draw(e, { hideMeaning: true }); } } catch (err) {}
-          return {
-            id: String(e.id || e.term || ""),
-            term: String(e.term || e.w || ""),
-            article: e.article ? String(e.article) : null,
-            display: e.display ? String(e.display) : null,
-            variants: Array.isArray(e.variants) ? e.variants.map(String) : [],
-            en: Array.isArray(e.en) ? e.en.map(String) : [],
-            forms: Array.isArray(e.forms) ? e.forms.map(String) : [],
-            surfaceForms: Array.isArray(e.surfaceForms) ? e.surfaceForms.map(String) : [],
-            note: e.note ? String(e.note) : null,
-            contrast: e.contrast ? String(e.contrast) : null,
-            pattern: e.pattern ? String(e.pattern) : null,
-            group: String(e.group || ""),
-            groups: Array.isArray(e.groups) ? e.groups.map(String) : (e.group ? [String(e.group)] : []),
-            pos: e.pos ? String(e.pos) : null,
-            examples: (e.examples || []).map((exItem, idx) => ({
-              id: String(e.id || idx) + "-ex" + idx,
-              de: String(exItem.de || ""),
-              en: exItem.en ? String(exItem.en) : null,
-              clozeAnswer: exItem.cloze && exItem.cloze.answer ? String(exItem.cloze.answer) : null,
-              source: exItem.source ? {
-                title: String(exItem.source.title || ""),
-                author: exItem.source.author ? String(exItem.source.author) : null,
-                url: exItem.source.url ? String(exItem.source.url) : null,
-                license: exItem.source.license ? String(exItem.source.license) : null
-              } : null
-            })),
-            svg,
-            hideMeaningSVG: hideSVG,
-            // `C1_VOCAB.wordPayload(e)` (`grammatik/vocabulary.js:21`), the exact object the website saves on a card.
-            payload: (window.C1_VOCAB && typeof window.C1_VOCAB.wordPayload === 'function')
-              ? window.C1_VOCAB.wordPayload(e)
-              : JSON.parse(JSON.stringify({version:2,id:e.id,term:e.term,article:e.article,display:e.display,variants:e.variants,en:e.en,forms:e.forms,note:e.note,pattern:e.pattern,examples:e.examples,visual:e.visual,pos:e.pos,sources:e.sources}))
-          };
-        });
+        const source = q => q ? { title: String(q.title || ""), author: q.author ? String(q.author) : null, url: q.url ? String(q.url) : null, license: q.license ? String(q.license) : null,
+          translationUrl: q.translationUrl ? String(q.translationUrl) : null, translationAuthor: q.translationAuthor ? String(q.translationAuthor) : null, original: q.original ? String(q.original) : null } : null;
+        const label = e => window.C1_VOCAB ? window.C1_VOCAB.label(e) : e.display || ((e.article ? e.article + " " : "") + (e.term || e.w || ""));
+        // Drawings are asked for one by one (`__DK_WORLD_ART`): 121 words at once would take seconds.
+        const words = (c.words || []).map(e => ({
+          id: String(e.id || e.term || ""),
+          term: String(e.term || e.w || ""),
+          article: e.article ? String(e.article) : null,
+          label: String(label(e)),
+          en: Array.isArray(e.en) ? e.en.map(String) : [],
+          forms: Array.isArray(e.forms) ? e.forms.map(String) : [],
+          note: e.note ? String(e.note) : null,
+          contrast: e.contrast ? String(e.contrast) : null,
+          pattern: e.pattern ? String(e.pattern) : null,
+          group: String(e.group || ""),
+          groups: Array.isArray(e.groups) ? e.groups.map(String) : (e.group ? [String(e.group)] : []),
+          examples: (e.examples || []).map(x => ({ de: String(x.de || ""), en: x.en ? String(x.en) : null, fragment: !!x.fragment, source: source(x.source) })),
+          sources: (e.sources || []).map(source).filter(Boolean),
+          page: e.page != null ? String(e.page) : null,
+          editorialNote: e.editorialNote ? String(e.editorialNote) : null,
+          // `C1_VOCAB.wordPayload(e)`, the exact object the website saves on a card.
+          payload: window.C1_VOCAB
+            ? window.C1_VOCAB.wordPayload(e)
+            : JSON.parse(JSON.stringify({version:2,id:e.id,term:e.term,article:e.article,display:e.display,variants:e.variants,en:e.en,forms:e.forms,note:e.note,pattern:e.pattern,examples:e.examples,visual:e.visual,pos:e.pos,sources:e.sources}))
+        }));
         const rounds = (c.exercises || []).map(x => ({
           id: String(x.id || ""),
           title: String(x.title || ""),
@@ -393,13 +389,7 @@
       let heroSVG = null;
       try { if (typeof c.art === 'function') heroSVG = c.art(K); } catch (e) {}
       const words = (c.words || []).map(w => {
-        let picSVG = null;
-        try {
-          if (typeof c.pic === 'function') {
-            const rawPic = String(c.pic(w.w) || "");
-            if (rawPic.includes("<svg")) picSVG = rawPic;
-          }
-        } catch (e) {}
+        const picSVG = typeof c.pic === 'function' ? picOf(c, w.w) : null;
         return {
           w: String(w.w || ""),
           d: w.d ? String(w.d) : null,
@@ -509,6 +499,14 @@
         speak
       });
     };
+
+    const world = n => { const CH = window.GRAM && window.GRAM._test ? window.GRAM._test.CH : {}; return CH[n]; };
+    window.__DK_WORLD_ART = function(n, id, hide) {
+      const c = world(n), e = c && (c.words || []).find(x => x.id === id);
+      return e && window.C1_ART ? String(window.C1_ART.draw(e, hide ? { hideMeaning: true } : {})) : "";
+    };
+    window.__DK_PAYLOAD_ART = function(json) { return window.C1_ART ? String(window.C1_ART.draw(JSON.parse(json))) : ""; };
+    window.__DK_WORLD_QUESTIONS = function(n, ids, count, mode) { return JSON.stringify(window.C1_VOCAB.questions(world(n), ids, count, mode)); };
 
     window.__DK_REGEN_EXERCISE = function(n, exId) {
       const CH = window.GRAM && window.GRAM._test ? window.GRAM._test.CH : {};

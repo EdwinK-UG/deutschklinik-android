@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Development helpers for the running emulator. Usage: tools/dev.sh run|lab|shot NAME|log PATTERN|uitest [CLASS[#TEST]]|wait PATTERN [SECONDS]|tap X Y|tapt TEXT [N]|text T|back
 A="$HOME/Library/Android/sdk/platform-tools/adb"; D=${DK_DEVICE:-emulator-5580}; P=com.deutschklinik.app
-S=${DK_SHOTS:-/private/tmp/claude-501/s/634173524170/scratchpad/shots}; mkdir -p $S
+S=${DK_SHOTS:-${0:A:h}/../build/shots}; mkdir -p $S
 a() { $A -s $D "$@"; }
 # Touches, keys and text only go to our own app: the emulator is the owner's and has other apps.
 # (A drop-down of ours is called "Pop-Up Window"; the app behind it must then be ours.)

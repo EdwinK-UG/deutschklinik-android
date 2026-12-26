@@ -205,6 +205,13 @@ fun DkCard(
     )
 }
 
+/** The website's checkbox; the row or box around it is what gets tapped. */
+@Composable
+fun DkCheck(on: Boolean, modifier: Modifier = Modifier) {
+    val c = Dk.c; val shape = RoundedCornerShape(5.dp)
+    Box(modifier.size(19.dp).clip(shape).background(if (on) c.primary else c.card).border(1.5.dp, if (on) c.primary else c.faint, shape), contentAlignment = Alignment.Center) { if (on) LucideIcon("check", size = 14.dp, tint = c.onPrimary) }
+}
+
 @Composable
 fun LevelBadge(level: String, modifier: Modifier = Modifier) {
     val c = Dk.c

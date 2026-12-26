@@ -86,6 +86,49 @@ import kotlinx.coroutines.withContext
 
 private class Article(val row: DefRow, val def: Definition)
 
+/** An entry being read: its article comes first, the English follows. */
+private class Reading {
+    var article by mutableStateOf<Article?>(null); var failed by mutableStateOf(false); var tries by mutableIntStateOf(0)
+    var english by mutableStateOf<Map<String, String>?>(null); var englishFailed by mutableStateOf(false)
+}
+
+@Composable
+private fun rememberReading(e: Headword): Reading {
+    val g = LocalGraph.current; val r = remember(e.word) { Reading() }
+    LaunchedEffect(e.word, r.tries) {
+        r.failed = false
+        r.article = attempt {
+            val row = g.dictionary.definition(e)
+            withContext(Dispatchers.Default) { Article(row, DefinitionParser.parse(row.html, e.pos)) }
+        }.getOrElse { r.failed = true; return@LaunchedEffect }
+        g.speaker.warm(e.word)
+    }
+    LaunchedEffect(r.article, r.tries) {
+        val a = r.article ?: return@LaunchedEffect
+        if (e.pos == "Info" || a.def.notice != null) { r.english = emptyMap(); return@LaunchedEffect }
+        r.englishFailed = false
+        attempt { g.english.translations(e, a.row.html) }.onSuccess { r.english = it }.onFailure { r.englishFailed = true }
+    }
+    return r
+}
+
+@Composable
+private fun NoArticle(r: Reading) =
+    if (r.failed) RetryBox(tr("The definitions couldn't be loaded. Please check your internet connection.", "Die Bedeutungen konnten nicht geladen werden. Bitte prüfe die Internetverbindung.")) { r.tries++ }
+    else Loading(text = tr("Loading dictionary …", "Wörterbuch wird geladen …"))
+
+/** The answer side of a flashcard (`fmtDef(e, 'card')`): picture, up to three meanings with one example each, and the way to the rest. */
+@Composable
+fun CardArticle(e: Headword, onMore: () -> Unit) {
+    val g = LocalGraph.current; val app = LocalApp.current; val r = rememberReading(e); val a = r.article ?: return NoArticle(r)
+    val open = { w: String -> app.open(Route.Word(w), Tab.Words) }
+    if (e.hasPicture) Picture(e, a.row.html, g, Modifier.fillMaxWidth().padding(bottom = 12.dp), bare = true)
+    a.def.notice?.let { RunsText(it, DkType.definition, onWord = open); return }
+    Senses(a.def.senses.take(3), r.english.orEmpty(), g, open, brief = true)
+    val more = a.def.senses.size - 3
+    if (more > 0) com.deutschklinik.app.ui.TextLink(if (more == 1) tr("+ 1 more meaning in the entry", "+ 1 weitere Bedeutung im Eintrag") else tr("+ $more more meanings in the entry", "+ $more weitere Bedeutungen im Eintrag"), onMore, Modifier.padding(top = 6.dp))
+}
+
 /** A word's page (`viewWord()`, `entryHTML()`, `fmtDef()`, `index.html:760-873`). */
 @Composable
 fun WordScreen(word: String) = Page {
@@ -120,43 +163,18 @@ private fun Missing(word: String) {
 
 @Composable
 private fun Entry(index: DictIndex, e: Headword, open: (String) -> Unit) {
-    val g = LocalGraph.current
-    var article by remember(e.word) { mutableStateOf<Article?>(null) }
-    var failed by remember(e.word) { mutableStateOf(false) }
-    var tries by remember(e.word) { mutableIntStateOf(0) }
-    var english by remember(e.word) { mutableStateOf<Map<String, String>?>(null) }
-    var englishFailed by remember(e.word) { mutableStateOf(false) }
-    LaunchedEffect(e.word, tries) {
-        failed = false
-        val a = attempt {
-            val row = g.dictionary.definition(e)
-            withContext(Dispatchers.Default) { Article(row, DefinitionParser.parse(row.html, e.pos)) }
-        }.getOrElse { failed = true; return@LaunchedEffect }
-        article = a
-        g.dictionary.recordRecent(e.word)
-        g.speaker.warm(e.word)
-    }
-    LaunchedEffect(article, tries) {
-        val a = article ?: return@LaunchedEffect
-        if (e.pos == "Info" || a.def.notice != null) { english = emptyMap(); return@LaunchedEffect }
-        englishFailed = false
-        attempt { g.english.translations(e, a.row.html) }.onSuccess { english = it }.onFailure { englishFailed = true }
-    }
-    val a = article
-    if (a == null) {
-        if (failed) RetryBox(tr("The definitions couldn't be loaded. Please check your internet connection.", "Die Bedeutungen konnten nicht geladen werden. Bitte prüfe die Internetverbindung.")) { tries++ }
-        else Loading(text = tr("Loading dictionary …", "Wörterbuch wird geladen …"))
-        return
-    }
+    val g = LocalGraph.current; val r = rememberReading(e); val english = r.english
+    LaunchedEffect(r.article) { if (r.article != null) g.dictionary.recordRecent(e.word) }
+    val a = r.article ?: return NoArticle(r)
     val c = Dk.c
     DkCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), padding = androidx.compose.foundation.layout.PaddingValues(if (LocalWide.current) 24.dp else 19.dp)) {
         Head(e, g)
         val picture: @Composable (Modifier) -> Unit = { m -> if (e.hasPicture) Picture(e, a.row.html, g, m) }
         val text: @Composable () -> Unit = {
             if (e.pos != "Info" && a.def.notice == null) when {
-                englishFailed -> Row(verticalAlignment = Alignment.CenterVertically) {
+                r.englishFailed -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("English temporarily unavailable", "Englisch gerade nicht verfügbar"), color = c.mut, style = DkType.small)
-                    com.deutschklinik.app.ui.TextLink(tr("Retry", "Erneut versuchen"), { tries++ }, Modifier.padding(start = 8.dp))
+                    com.deutschklinik.app.ui.TextLink(tr("Retry", "Erneut versuchen"), { r.tries++ }, Modifier.padding(start = 8.dp))
                 }
                 english == null -> Text(tr("Loading English …", "Englisch wird geladen …"), Modifier.padding(top = 10.dp), color = c.mut, style = DkType.small)
             }
@@ -244,7 +262,7 @@ private fun Body(d: Definition, english: Map<String, String>, g: AppGraph, open:
 }
 
 @Composable
-private fun Senses(list: List<DictSense>, english: Map<String, String>, g: AppGraph, open: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun Senses(list: List<DictSense>, english: Map<String, String>, g: AppGraph, open: (String) -> Unit, modifier: Modifier = Modifier, brief: Boolean = false) {
     val c = Dk.c
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         for (s in list) Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -255,7 +273,7 @@ private fun Senses(list: List<DictSense>, english: Map<String, String>, g: AppGr
             Column(Modifier.weight(1f)) {
                 english[s.key]?.let { Text(it, Modifier.padding(bottom = 4.dp), color = c.ac, style = DkType.inter(14.2f, FontWeight.SemiBold, 1.45f)) }
                 if (s.meaning.isNotEmpty()) RunsText(s.meaning, DkType.definition.copy(lineHeight = DkType.news(17f, line = 1.55f).lineHeight), onWord = open)
-                Extras(s, english, g, open)
+                if (brief) s.examples.firstOrNull()?.let { Example(it, english[it.key], g, open) } else Extras(s, english, g, open)
             }
         }
     }
@@ -298,7 +316,7 @@ private fun Example(x: DictExample, english: String?, g: AppGraph, open: (String
 }
 
 @Composable
-private fun Picture(e: Headword, html: String, g: AppGraph, modifier: Modifier) {
+private fun Picture(e: Headword, html: String, g: AppGraph, modifier: Modifier, bare: Boolean = false) {
     val c = Dk.c
     val app = LocalApp.current
     val uri = LocalUriHandler.current
@@ -336,7 +354,7 @@ private fun Picture(e: Headword, html: String, g: AppGraph, modifier: Modifier) 
                 contentScale = if (square) ContentScale.Fit else ContentScale.Crop, onError = { drop(p) },
             )
         }
-        if (p != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (p != null && !bare) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
             when (p.kind) {
                 WordPicture.Kind.Own -> SmallPill("refresh-cw", tr("Another picture", "anderes Bild")) { busy = "load"; scope.launch { val s = g.pictures.shared(e); if (s != null) { list = listOf(s); at = 0; busy = null } else photos() } }
                 WordPicture.Kind.Ai -> {

@@ -1,5 +1,6 @@
 package com.deutschklinik.app.ui
 
+import androidx.compose.ui.graphics.Color
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.RectF
@@ -63,15 +64,18 @@ object SvgCss {
     private val VAR = Regex("""var\(\s*--([a-z0-9-]+)\s*(?:,\s*([^()]*(?:\([^()]*\))?[^()]*))?\)""")
     private val MIX = Regex("""color-mix\(\s*in\s+srgb\s*,\s*(#[0-9a-fA-F]{3,8}|[a-z]+)\s+([\d.]+)%\s*,\s*(#[0-9a-fA-F]{3,8}|[a-z]+)\s*(?:[\d.]+%)?\s*\)""")
 
-    fun hex(c: androidx.compose.ui.graphics.Color): String =
+    fun hex(c: Color): String =
         String.format(java.util.Locale.ROOT, "#%02x%02x%02x", (c.red * 255 + .5f).toInt(), (c.green * 255 + .5f).toInt(), (c.blue * 255 + .5f).toInt())
 
-    fun variable(name: String, c: DkColors): androidx.compose.ui.graphics.Color? = when (name) {
+    fun variable(name: String, c: DkColors): Color? = when (name) {
         "bg" -> c.bg; "panel" -> c.panel; "card" -> c.card; "fg" -> c.fg; "mut" -> c.mut; "faint" -> c.faint
         "line" -> c.line; "line2" -> c.line2; "ac" -> c.ac; "ac-salt" -> c.acSoft
         "der" -> c.der; "die" -> c.die; "das" -> c.das; "neu" -> c.neu
         "der-s" -> c.derSoft; "die-s" -> c.dieSoft; "das-s" -> c.dasSoft; "neu-s" -> c.neuSoft
         "ok" -> c.ok; "warn" -> c.warn; "bad" -> c.bad
+        // the C1 drawings (`grammatik/vocabulary.css`)
+        "va-ac" -> c.ac; "va-ink" -> c.fg; "va-paper" -> c.card; "va-tint" -> c.mix(c.ac, 15, c.card)
+        "va-mint" -> Color(0xFF9FCAB3); "va-coral" -> Color(0xFFDA886D); "va-peach" -> Color(0xFFEBC4A3); "va-gold" -> Color(0xFFE6C97E)
         else -> if (name in GRAMMAR_COLORS) c.grammar(name) else null
     }
 
@@ -93,14 +97,14 @@ object SvgCss {
         return s.replace("currentColor", hex(c.fg))
     }
 
-    private fun parse(v: String): androidx.compose.ui.graphics.Color? = when (v) {
-        "white" -> androidx.compose.ui.graphics.Color.White
-        "black" -> androidx.compose.ui.graphics.Color.Black
+    private fun parse(v: String): Color? = when (v) {
+        "white" -> Color.White
+        "black" -> Color.Black
         "transparent", "none" -> null
         else -> try {
             val h = v.removePrefix("#")
             val full = if (h.length == 3) h.map { "$it$it" }.joinToString("") else h.take(6)
-            androidx.compose.ui.graphics.Color(0xFF000000 or full.toLong(16))
+            Color(0xFF000000 or full.toLong(16))
         } catch (_: Exception) { null }
     }
 }

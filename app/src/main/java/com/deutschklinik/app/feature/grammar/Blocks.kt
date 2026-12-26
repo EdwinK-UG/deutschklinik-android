@@ -96,8 +96,8 @@ fun SayButton(text: String, modifier: Modifier = Modifier, small: Boolean = fals
 
 /** Cards side by side where there is room, rows with equal height. */
 @Composable
-fun <T> CardGrid(items: List<T>, columns: Int, gap: androidx.compose.ui.unit.Dp = 10.dp, card: @Composable (T, Modifier) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+fun <T> CardGrid(items: List<T>, columns: Int, gap: androidx.compose.ui.unit.Dp = 10.dp, modifier: Modifier = Modifier, card: @Composable (T, Modifier) -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         for (row in items.chunked(columns)) {
             if (columns == 1) card(row[0], Modifier.fillMaxWidth())
             else Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) { for (x in row) card(x, Modifier.weight(1f).fillMaxHeight()); repeat(columns - row.size) { Spacer(Modifier.weight(1f)) } }
@@ -206,7 +206,7 @@ private fun BlockBody(b: Block, modifier: Modifier) {
                 Column { Text(Grader.unmark(b.title.orEmpty()), color = c.fg, style = DkType.bodySemi); MarkupText(remember(b) { Markup.fmt(b.text.orEmpty()) }, DkType.inter(15.2f), Modifier.padding(top = 5.dp)) }
             }
         }
-        "html" -> android.util.Log.w("Grammar", "raw block without a native form: ${b.title}")
+        "html" -> Cream(b.title, modifier) { HtmlContent(b.rawHTML.orEmpty(), DkType.inter(15.2f, line = 1.55f), Dk.c.creamInk); Foot(b.foot, Modifier.padding(top = 9.dp)) }
         else -> android.util.Log.w("Grammar", "unknown block ${b.type}")
     }
 }
