@@ -10,6 +10,7 @@ import com.deutschklinik.app.feature.account.SettingsScreen
 import com.deutschklinik.app.feature.dictionary.SearchScreen
 import com.deutschklinik.app.feature.dictionary.TopicScreen
 import com.deutschklinik.app.feature.dictionary.WordScreen
+import com.deutschklinik.app.feature.film.FilmScreen
 import com.deutschklinik.app.feature.grammar.ChapterScreen
 import com.deutschklinik.app.feature.grammar.OverviewScreen
 import com.deutschklinik.app.feature.grammar.ProgressScreen
@@ -54,6 +55,7 @@ fun Screen(route: Route) {
         is Route.ListDetail -> Gated(Feature.Lists) { ListPage(route.id) }
         is Route.Study -> Gated(Feature.Cards) { StudyPage(route.deckId) }
         is Route.Course -> CourseScreen(route.level)
+        is Route.Film -> ChapterGate(route.chapter) { FilmScreen(route.chapter) }
         is Route.Settings -> SettingsScreen(route)
         is Route.EmailConfirm -> MailConfirmScreen(route)
         else -> ComingScreen(route.toString())

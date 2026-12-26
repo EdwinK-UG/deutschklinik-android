@@ -119,7 +119,14 @@ private enum class OpeningState { Idle, Loading, Playing, Paused, Ended, Failed 
 
 /** Short MP4 opening film before the hero animation (`openingHTML` + `mountOpening`, `grammatik.js:1651-1715`). */
 @Composable
-fun OpeningVideoCard(chapter: Int, opening: OpeningMeta, u: LessonWords, onNext: () -> Unit) {
+fun OpeningVideoCard(
+    chapter: Int,
+    opening: OpeningMeta,
+    u: LessonWords,
+    pauseSignal: Int = 0,
+    onWillPlay: () -> Unit = {},
+    onNext: () -> Unit,
+) {
     val g = LocalGraph.current; val c = Dk.c; val wide = LocalWide.current; val ctx = LocalContext.current
     val scope = rememberCoroutineScope(); val lifecycle = LocalLifecycleOwner.current
 
@@ -186,6 +193,7 @@ fun OpeningVideoCard(chapter: Int, opening: OpeningMeta, u: LessonWords, onNext:
         player = exo
         showControls = false
         state = OpeningState.Playing
+        onWillPlay()
     }
 
     fun loadAndPlay(fromStart: Boolean = false) {
@@ -268,6 +276,16 @@ fun OpeningVideoCard(chapter: Int, opening: OpeningMeta, u: LessonWords, onNext:
             delay(100)
         }
         if (state != OpeningState.Playing && state != OpeningState.Paused) activeLine = null
+    }
+
+    // Pause if the hero film starts playing below
+    LaunchedEffect(pauseSignal) {
+        if (pauseSignal > 0 && state == OpeningState.Playing) {
+            player?.let { p ->
+                savedPosMs = p.currentPosition.coerceAtLeast(0L)
+                if (p.isPlaying) { p.pause(); state = OpeningState.Paused; showControls = true }
+            }
+        }
     }
 
     // Pause on leaving app / backgrounding; release on leave screen
@@ -450,38 +468,4 @@ private fun formatOpeningCaption(raw: String) = buildAnnotatedString {
         at = m.range.last + 1
     }
     if (at < raw.length) append(raw.substring(at))
-}
-
-/**
- * Inline hero film host on a grammar chapter page. Resolves the chapter's live [FilmDescriptor] via
- * [FilmCatalogStore] without any hardcoded chapter list; Phase 3.2 plugs the interactive stage directly in here.
- */
-@Composable
-fun HeroFilmHost(chapter: Int, fallbackTitle: String, fallbackText: String, u: LessonWords) {
-    val g = LocalGraph.current; val c = Dk.c
-    var desc by remember(chapter) { mutableStateOf<FilmDescriptor?>(null) }
-    var loaded by remember(chapter) { mutableStateOf(false) }
-
-    LaunchedEffect(chapter, g.grammar.catalog) {
-        desc = g.films.filmFor(chapter)
-        loaded = true
-    }
-
-    val title = desc?.title?.ifEmpty { fallbackTitle } ?: fallbackTitle
-    val story = desc?.story?.ifEmpty { fallbackText } ?: fallbackText
-    Box(
-        Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(DkShapeLg)
-            .background(c.cream).border(1.dp, c.creamLine, DkShapeLg).padding(18.dp)
-            .semantics { contentDescription = title },
-    ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                LucideIcon("clapperboard", size = 18.dp, tint = c.ac)
-                Eyebrow(if (desc?.edition?.isNotEmpty() == true) "${desc!!.edition.uppercase()} Film" else u("Animation"), color = c.ac)
-            }
-            Text(title, Modifier.semantics { heading() }, color = c.fg, style = DkType.fraunces(22f, FontWeight.SemiBold, 1.2f))
-            if (story.isNotEmpty()) Text(story, color = c.mut, style = DkType.sub)
-            if (!loaded) Text(u("Lädt …"), color = c.mut, style = DkType.small)
-        }
-    }
 }

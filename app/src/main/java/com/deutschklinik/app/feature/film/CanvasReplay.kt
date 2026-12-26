@@ -25,7 +25,25 @@ import kotlin.math.sin
 data class OffscreenRecording(val id: Int, val ver: Int, val w: Int, val h: Int, val ops: String)
 
 @Serializable
-data class RecordedFrame(val bg: String = "", val fg: String = "", val offscreens: List<OffscreenRecording> = emptyList())
+data class JsActorLayout(
+    val visible: Boolean = true,
+    val x: Float = 0f,
+    val y: Float = 0f,
+    val w: Float = 0f,
+    val h: Float = 0f,
+    val hasBox: Boolean = false,
+    val clip: List<Float>? = null,
+    val body: List<Float>? = null,
+)
+
+@Serializable
+data class RecordedFrame(
+    val bg: String = "",
+    val fg: String = "",
+    val offscreens: List<OffscreenRecording> = emptyList(),
+    val layouts: Map<String, JsActorLayout> = emptyMap(),
+    val holdOpa: Boolean = false,
+)
 
 /** Replays tab-delimited Canvas 2D commands emitted by `assets/js/canvas-recorder.js` onto an Android [Canvas]. */
 class CanvasReplay {
@@ -68,7 +86,7 @@ class CanvasReplay {
                 prev?.bitmap?.recycle()
                 Bitmap.createBitmap(rec.w.coerceAtLeast(1), rec.h.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
             }
-            replay(Canvas(bmp), rec.ops, onBakedVillage)
+            replay(Canvas(bmp), rec.ops, onBakedVillage, allowClear = true)
             offscreens[rec.id] = CachedOffscreen(rec.ver, bmp)
         }
     }
@@ -83,6 +101,7 @@ class CanvasReplay {
         canvas: Canvas,
         ops: String,
         onBakedVillage: ((Canvas, String, Float, Float, Float, Float) -> Unit)? = null,
+        allowClear: Boolean = false,
     ) {
         if (ops.isEmpty()) return
         val stack = ArrayList<DrawState>(16)
@@ -173,10 +192,14 @@ class CanvasReplay {
                         canvas.drawRect(x, y, x + parts.f(3), y + parts.f(4), strokePaint)
                     }
                     "CR" -> {
-                        // clearRect on a transparent overlay canvas or fresh bitmap: only clear when full canvas or using PorterDuff.CLEAR
-                        val x = parts.f(1); val y = parts.f(2); val w = parts.f(3); val h = parts.f(4)
-                        val p = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR) }
-                        canvas.drawRect(x, y, x + w, y + h, p)
+                        // Compose Canvas layers start freshly transparent each frame; on Android hardware-accelerated
+                        // views PorterDuff.CLEAR without an offscreen layer paints solid black over underlying layers.
+                        // Only run PorterDuff.CLEAR when replaying onto software offscreen bitmaps (`allowClear = true`).
+                        if (allowClear) {
+                            val x = parts.f(1); val y = parts.f(2); val w = parts.f(3); val h = parts.f(4)
+                            val p = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR) }
+                            canvas.drawRect(x, y, x + w, y + h, p)
+                        }
                     }
                     "FT" -> drawText(canvas, st, fill = true, x = parts.f(1), y = parts.f(2), maxW = parts.getOrNull(3)?.toFloatOrNull(), text = parts.getOrNull(4).orEmpty())
                     "TX" -> drawText(canvas, st, fill = false, x = parts.f(1), y = parts.f(2), maxW = parts.getOrNull(3)?.toFloatOrNull(), text = parts.getOrNull(4).orEmpty())

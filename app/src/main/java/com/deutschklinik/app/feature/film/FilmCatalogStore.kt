@@ -243,6 +243,49 @@ class FilmCatalogStore(private val g: AppGraph) {
         return if (chapter.hasEarlierWatch) listOf(ArchivedFilmOption(id = "watch", label = "Watch earlier film", isWatch = true)) else emptyList()
     }
 
+    /** Resolves an archived own-page film descriptor (chapters 5 & 17) with `edition = ""` so `/film-audio?chapter=n` is queried. */
+    suspend fun archivedFilmFor(chapter: Int, opt: ArchivedFilmOption): FilmDescriptor? {
+        val slug = opt.slug ?: return null
+        val opts = loadOwnPageOptions(slug) ?: return null
+        val entry = g.grammar.catalog?.films?.get(chapter.toString())
+        val lang = opt.lang ?: "de"
+        return FilmDescriptor(
+            chapter = chapter,
+            kind = FilmKind.OwnPage,
+            edition = "",
+            base = opts.text("base") ?: "k$chapter",
+            sceneTag = opts.text("sceneTag"),
+            set = opts.text("set").orEmpty(),
+            sets = opts.strList("sets").orEmpty(),
+            cast = opts.strList("cast").orEmpty(),
+            title = entry?.title.orEmpty(),
+            story = entry?.text.orEmpty(),
+            langs = listOf(lang),
+            cases = opts.bool("cases") == true,
+            minW = opts.dbl("minW") ?: 4.3,
+            roomy = opts.bool("roomy") == true,
+            art = opts.bool("art") == true,
+            details = opts.bool("details") == true,
+            z0 = opts.dbl("z0"),
+            edge = opts.dbl("edge"),
+            corner = opts.bool("corner") == true,
+            clothes = opts.strList("clothes").orEmpty(),
+            keepTrying = opts.bool("keepTrying") == true,
+        )
+    }
+
+    /** Fetches and atomically caches a website JS module for runtime QuickJS canvas recording. */
+    suspend fun fetchSiteScript(path: String): String? {
+        val safeName = path.replace('/', '_').replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        val diskPath = "site/films/script-$safeName"
+        val live = attempt {
+            val text = g.http.getText(g.versions.url(path))
+            withContext(Dispatchers.IO) { g.files.writeText(diskPath, text) }
+            text
+        }.getOrNull()
+        return live ?: withContext(Dispatchers.IO) { g.files.readText(diskPath) }
+    }
+
     /** Fetches private `/film-audio?chapter=<n>[&edition=...]` cues (6-hour in-memory cache; invalidated on 401/403). */
     suspend fun fetchFilmAudio(chapter: Int, edition: String = "", force: Boolean = false): Map<String, AudioCue>? {
         val key = if (edition.isNotEmpty()) "$chapter:$edition" else "$chapter"

@@ -63,7 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.deutschklinik.app.LocalGraph
-import com.deutschklinik.app.feature.film.HeroFilmHost
+import com.deutschklinik.app.feature.film.HeroFilmSection
 import com.deutschklinik.app.feature.film.OpeningVideoCard
 import com.deutschklinik.app.state.Level
 import com.deutschklinik.app.feature.vocabulary.TopicPage
@@ -166,8 +166,10 @@ fun PieceList(pieces: List<Piece>, target: String?, onTarget: () -> Unit) {
     ScrollToTopEffect { list.animateScrollToItem(0) }
     LaunchedEffect(target, pieces.size) {
         val i = pieces.indexOfFirst { it.key == target }; if (target == null || i < 0) return@LaunchedEffect
-        if (reduced || kotlin.math.abs(i - list.firstVisibleItemIndex) > 12) list.scrollToItem(i, -bar) else list.animateScrollToItem(i, -bar)
-        list.scrollToItem(i, -bar); onTarget()                                    // pictures above may have moved it meanwhile
+        val stickyIdx = pieces.indexOfFirst { it.sticky }
+        val off = if (stickyIdx in 0 until i) -bar else 0
+        if (reduced || kotlin.math.abs(i - list.firstVisibleItemIndex) > 12) list.scrollToItem(i, off) else list.animateScrollToItem(i, off)
+        list.scrollToItem(i, off); onTarget()                                      // pictures above may have moved it meanwhile
     }
     LazyColumn(Modifier.fillMaxSize(), list, PaddingValues(top = 8.dp, bottom = 12.dp)) {
         @Composable fun frame(x: Piece) = Box(Modifier.fillMaxWidth().then(if (x.sticky) Modifier.background(c.bg) else Modifier), contentAlignment = Alignment.TopCenter) { Box(Modifier.widthIn(max = 920.dp).fillMaxWidth().padding(horizontal = 16.dp)) { x.content() } }
@@ -179,6 +181,7 @@ fun PieceList(pieces: List<Piece>, target: String?, onTarget: () -> Unit) {
 private fun ChapterPage(o: OpenChapter, m: ChapterMeta?, part: String?) {
     val g = LocalGraph.current; val app = LocalApp.current; val store = g.grammar; val scope = rememberCoroutineScope(); val c = o.chapter; val help = store.help
     val u = remember(help, c.uiLang) { LessonWords(help, c.uiLang) }; var tapped by remember { mutableStateOf<TappedWord?>(null) }; var target by rememberSaveable { mutableStateOf(part) }
+    var pauseOpening by remember(c.n) { mutableIntStateOf(0) }; var pauseHero by remember(c.n) { mutableIntStateOf(0) }
     fun jump(key: String) {
         val section = if (key.startsWith("ue-")) "grs-u" else key; o.closed.remove(section)
         if (c.exercisePaging && key.startsWith("ue-")) c.exercises.indexOfFirst { "ue-${it.id}" == key }.takeIf { it >= 0 }?.let { o.round = it }
@@ -189,13 +192,23 @@ private fun ChapterPage(o: OpenChapter, m: ChapterMeta?, part: String?) {
     LaunchedEffect(g.account.helpLang, c.helpEligible) { if (c.helpEligible && c.uiLang != g.account.helpLang) store.translate(o, g.account.helpLang) }
     val taps = remember(o) { LessonTaps({ w, at -> tapped = TappedWord(w, at) }, { l -> Regex("^#/[gv]/(\\d+)(?:/(.+))?$").find(l)?.let { app.open(Route.Chapter(it.groupValues[1].toInt(), it.groupValues[2].ifEmpty { null })) } }) }
     CompositionLocalProvider(LocalLessonWords provides u, LocalLessonTaps provides taps) {
-        PieceList(chapterPieces(o, m, u, ::jump) { l -> scope.launch { g.account.setHelpLang(l) } }, target) { target = null }
+        PieceList(chapterPieces(o, m, u, ::jump, { l -> scope.launch { g.account.setHelpLang(l) } }, pauseOpening, pauseHero, { pauseHero++ }, { pauseOpening++ }), target) { target = null }
         tapped?.let { WordPopup(it, c.lemmas) { tapped = null } }
     }
 }
 
 @Composable
-private fun chapterPieces(o: OpenChapter, m: ChapterMeta?, u: LessonWords, jump: (String) -> Unit, speak: (String) -> Unit): List<Piece> {
+private fun chapterPieces(
+    o: OpenChapter,
+    m: ChapterMeta?,
+    u: LessonWords,
+    jump: (String) -> Unit,
+    speak: (String) -> Unit,
+    pauseOpening: Int = 0,
+    pauseHero: Int = 0,
+    onOpeningWillPlay: () -> Unit = {},
+    onHeroWillPlay: () -> Unit = {},
+): List<Piece> {
     val g = LocalGraph.current; val c = o.chapter; val no = m?.displayNo ?: c.displayNo; val hasExamples = c.examples.isNotEmpty(); val hasSpeak = !c.speak?.items.isNullOrEmpty()
     val filmEntry = g.grammar.catalog?.films?.get(c.n.toString())
     val hasHeroFilm = g.films.hasHeroFilm(c.n)
@@ -213,10 +226,24 @@ private fun chapterPieces(o: OpenChapter, m: ChapterMeta?, u: LessonWords, jump:
             p("hero-head") { ChapterHeading(c, m, no, u) }
         }
         filmEntry?.opening?.let { opening ->
-            p("opening") { OpeningVideoCard(c.n, opening, u) { jump(if (hasHeroFilm) "hero-film" else "grs-v") } }
+            p("opening") {
+                OpeningVideoCard(c.n, opening, u, pauseSignal = pauseOpening, onWillPlay = onOpeningWillPlay) {
+                    jump(if (hasHeroFilm) "hero-film" else "grs-v")
+                }
+            }
         }
         if (hasHeroFilm) {
-            p("hero-film") { HeroFilmHost(c.n, filmEntry?.title?.ifEmpty { m?.title ?: c.title } ?: (m?.title ?: c.title), filmEntry?.text.orEmpty(), u) }
+            p("hero-film") {
+                HeroFilmSection(
+                    chapter = c,
+                    fallbackTitle = filmEntry?.title?.ifEmpty { m?.title ?: c.title } ?: (m?.title ?: c.title),
+                    fallbackText = filmEntry?.text.orEmpty(),
+                    u = u,
+                    pauseSignal = pauseHero,
+                    onWillPlay = onHeroWillPlay,
+                    onFocusHero = { jump("hero-film") },
+                )
+            }
         }
         p("hero") { Hero(c, m, no, u, hidePicture = hasHeroFilm, hideHeading = hasTopMedia) }
         p("toc", sticky = true) { Contents(sections, o, u, jump) }

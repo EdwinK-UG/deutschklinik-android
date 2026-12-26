@@ -12,10 +12,11 @@ live site wins.
 | 2 Dictionary, offline, English, audio, pictures, word map | done, `9bf5435` |
 | 3 Accounts, settings, deletion, study sync | done, `0ffbeb6`; left-overs in section 6 |
 | 4 Grammar: 199 chapters, 13 lists, grading, results, languages, Weitermachen | done, `2df6632`. Full unit tests, 5 device tests, lint: passed then |
-| 5 Lists, flashcards, vocabulary, learner home & course page + `fixLesson` | done (`09fa464` + `fixLesson`). Unit tests, lint, 11 device tests (`ExercisesTest` + `Stage5Test` + `LessonFixTest`), and side-by-side checks passed; APK in `dist/Deutschklinik-stage5.apk` |
-| 6 Games · 7 Films · 8 Schools · 9 Speaking · 10 Founder · 11 Release preparation · final review | not started; their routes show a placeholder (`ComingScreen` in `ui/Screens.kt`) |
+| 5 Lists, flashcards, vocabulary, learner home & course page + `fixLesson` | done (`09fa464` + `1d532e0`). Unit tests, lint, 11 device tests (`ExercisesTest` + `Stage5Test` + `LessonFixTest`), and side-by-side checks passed; APK in `dist/Deutschklinik-stage5.apk` |
+| 7 Films (Phase 3.1 + 3.2: unified Scene v1 player & 5 pilot films) | in progress (`6aff4bb` + Phase 3.2 commit): dynamic film discovery, C1 opening video (`OpeningVideoCard`), hybrid QuickJS Canvas 2D bridge (`5.78 ms/frame`), full Scene Format v1 player (`SceneModels`, `BakedAssets`, `SetRenderer`, `SceneCast`, `SceneAudio`, `ScenePropsAndFx`, `SceneOverlays`, `SceneController`, `FilmStageView`), post-film practice, archived films box, and all 5 pilot films (`97` DE+EN, `94` shared B2 + `detailbilder.js`, `401` C1 opening + Part 2, `1` A1 `photobooths`, `13` A2 `laundry`) verified side-by-side on phone & 800 dp tablet (`review/stage7-pilot-*.png`, `dist/Deutschklinik-pilots.apk`). All unit tests, lint, and 19/19 device tests pass. **Remaining in Stage 3f** (after owner reviews the 5 pilots): remaining live films fixed-moment checks (note: `film-survey.cjs` showed 35 new B1 films published on 26 Dec), "Watch the video" (`watch.js`), Chapter 57 2D saw workshop, archived films verification, film feedback form + screenshots, and fixing minor ~10px top-head Rive texture crop seen after live portrait->landscape rotation. |
+| 6 Games · 8 Schools · 9 Speaking · 10 Founder · 11 Release preparation · final review | not started; their routes show a placeholder (`ComingScreen` in `ui/Screens.kt`) |
 
-`dist/` (not in git) holds the APKs of stages 1, 4 and 5. Never done: Android 7.0, 11 and 17, a real phone, 32-bit, a sign-in
+`dist/` (not in git) holds the APKs of stages 1, 4, 5, and the 5-pilot film build (`Deutschklinik-pilots.apk`). Never done: Android 7.0, 11 and 17, a real phone, 32-bit, a sign-in
 on the real server.
 
 ## 2. Build, run, look
@@ -107,10 +108,7 @@ New since the brief, so new for the player:
   (`detailbilder.js`).
 - Everything else is ready as pictures: `assets/scene/` (six places, things, pictures) and `assets/film/k<n>/art.json`.
 
-Suggested, **not tried yet**: run these drawing files in the existing QuickJS engine against a small stand-in for the canvas
-that only records the commands (they use about 30 different calls), and replay the list on an Android canvas. New films would
-then need no app update. Test the speed on one A1 film first; if it is too slow, record still parts once and redraw only what
-moves, or port the code to Kotlin.
+**Implemented and measured on `android_lite`:** `JsCanvasEngine` runs the live website JS drawing modules (`a1/drawing.js`, `a2/drawing.js`, `a2/opa-hands.js`, `buehne/detailbilder.js`, and unbaked `tiere.js`/`bilder.js`/`bewegung.js` fallbacks) in isolated IIFE scopes inside QuickJS against `assets/js/canvas-recorder.js`, replaying command lists onto Android `Canvas` via `CanvasReplay`. Benchmarked on A1 Chapter 1 (`JsCanvasBenchmarkTest`): hybrid mode (baked `dorf` WebPs + QuickJS booths/props) runs at **5.78 ms/frame** (~60 fps). The unified Scene Format v1 player (`SceneModels.kt`, `BakedAssets.kt`, `SetRenderer.kt`, `SceneCast.kt`, `SceneAudio.kt`, `ScenePropsAndFx.kt`, `SceneOverlays.kt`, `SceneController.kt`, `FilmStageView.kt`) drives all film types from live scene JSON with zero per-film hardcoding.
 
 Figures: ten Rive files, `https://deutschklinik.com/tools/liv3d/models/cast/2d/<id>.riv`, artboard `<ID> 3q`, state machine
 `Character` (liv, max, mia, finn, opa, anton, lena, huber, berger, adler). A1 draws Mia, and A2 Mia and Finn, from single

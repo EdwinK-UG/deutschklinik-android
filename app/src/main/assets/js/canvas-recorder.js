@@ -50,7 +50,8 @@
       font: '10px sans-serif',
       textAlign: 'start',
       textBaseline: 'alphabetic',
-      globalAlpha: 1
+      globalAlpha: 1,
+      mat: null
     };
 
     function emit(line) {
@@ -99,11 +100,11 @@
       scale(x, y) { emit('K\t' + fmt(x) + '\t' + fmt(y === undefined ? x : y)); },
       rotate(a) { emit('O\t' + fmt(a)); },
       setTransform(a, b, c, d, e, f) {
-        if (a && typeof a === 'object') {
-          emit('M\t' + fmt(a.a) + '\t' + fmt(a.b) + '\t' + fmt(a.c) + '\t' + fmt(a.d) + '\t' + fmt(a.e) + '\t' + fmt(a.f));
-        } else {
-          emit('M\t' + fmt(a) + '\t' + fmt(b) + '\t' + fmt(c) + '\t' + fmt(d) + '\t' + fmt(e) + '\t' + fmt(f));
-        }
+        const line = (a && typeof a === 'object')
+          ? 'M\t' + fmt(a.a) + '\t' + fmt(a.b) + '\t' + fmt(a.c) + '\t' + fmt(a.d) + '\t' + fmt(a.e) + '\t' + fmt(a.f)
+          : 'M\t' + fmt(a) + '\t' + fmt(b) + '\t' + fmt(c) + '\t' + fmt(d) + '\t' + fmt(e) + '\t' + fmt(f);
+        state.mat = line;
+        emit(line);
       },
       beginPath() { emit('BP'); },
       closePath() { emit('CP'); },
@@ -132,7 +133,15 @@
       clip(rule) { emit(rule === 'evenodd' ? 'CL\t1' : 'CL'); },
       fillRect(x, y, w, h) { emit('FR\t' + fmt(x) + '\t' + fmt(y) + '\t' + fmt(w) + '\t' + fmt(h)); },
       strokeRect(x, y, w, h) { emit('SR\t' + fmt(x) + '\t' + fmt(y) + '\t' + fmt(w) + '\t' + fmt(h)); },
-      clearRect(x, y, w, h) { emit('CR\t' + fmt(x) + '\t' + fmt(y) + '\t' + fmt(w) + '\t' + fmt(h)); },
+      clearRect(x, y, w, h) {
+        const dpr = (g.__DK_STAGE && g.__DK_STAGE.V && g.__DK_STAGE.V.dpr) ? g.__DK_STAGE.V.dpr : 1;
+        if (x <= 0 && y <= 0 && w * dpr >= cv.width - 2 && h * dpr >= cv.height - 2) {
+          buf.length = 0;
+          for (let i = 0; i < stack.length; i++) buf.push('S');
+          if (state.mat) buf.push(state.mat);
+        }
+        emit('CR\t' + fmt(x) + '\t' + fmt(y) + '\t' + fmt(w) + '\t' + fmt(h));
+      },
       fillText(text, x, y, maxW) {
         emit('FT\t' + fmt(x) + '\t' + fmt(y) + '\t' + (maxW == null ? '' : fmt(maxW)) + '\t' + esc(text));
       },
@@ -149,11 +158,15 @@
       },
       createLinearGradient(x0, y0, x1, y1) { return makeGradient('L', [x0, y0, x1, y1]); },
       createRadialGradient(x0, y0, r0, x1, y1, r1) { return makeGradient('R', [x0, y0, r0, x1, y1, r1]); },
-      drawImage(img, x, y, w, h) {
+      drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh) {
         if (img && img.__id) {
-          const dw = w == null ? img.width : w;
-          const dh = h == null ? img.height : h;
-          emit('DI\t' + img.__id + '\t' + img.__ver + '\t' + fmt(x || 0) + '\t' + fmt(y || 0) + '\t' + fmt(dw) + '\t' + fmt(dh));
+          if (arguments.length >= 9) {
+            emit('DI\t' + img.__id + '\t' + img.__ver + '\t' + fmt(dx || 0) + '\t' + fmt(dy || 0) + '\t' + fmt(dw || img.width) + '\t' + fmt(dh || img.height));
+          } else {
+            const w = sw == null ? img.width : sw;
+            const h = sh == null ? img.height : sh;
+            emit('DI\t' + img.__id + '\t' + img.__ver + '\t' + fmt(sx || 0) + '\t' + fmt(sy || 0) + '\t' + fmt(w) + '\t' + fmt(h));
+          }
         }
       },
       __bakedVillage(layer, camX, camZ, gy, t) {
@@ -167,7 +180,7 @@
       __reset() {
         buf.length = 0;
         stack.length = 0;
-        state = { fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', globalAlpha: 1 };
+        state = { fillStyle: '#000000', strokeStyle: '#000000', lineWidth: 1, lineCap: 'butt', lineJoin: 'miter', font: '10px sans-serif', textAlign: 'start', textBaseline: 'alphabetic', globalAlpha: 1, mat: null };
       }
     };
     return ctx;
@@ -235,9 +248,33 @@
   };
 
   /* Stage driver helpers called from Kotlin JsCanvasEngine */
+  const DK_CAST = {
+    liv: { id: 'c01', m: 1.3026, g: 2016.6 },
+    max: { id: 'c02', m: 1.4584, g: 2019.9 },
+    mia: { id: 'c03', m: 1.2909, g: 2016.3 },
+    finn: { id: 'c04', m: 1.4139, g: 2019.0 },
+    opa: { id: 'a01', m: 1.7595, g: 2024.7 },
+    anton: { id: 'a02', m: 2.1286, g: 2028.8 },
+    lena: { id: 'a03', m: 1.9725, g: 2027.2 },
+    huber: { id: 'a04', m: 1.7248, g: 2024.3 },
+    berger: { id: 'a05', m: 2.204, g: 2029.4 },
+    adler: { id: 'a06', m: 1.9531, g: 2027.0 }
+  };
+  g.__szene = { A: {} };
   g.__DK_BG = null;
   g.__DK_FG = null;
   g.__DK_STAGE = null;
+
+  function parseInset(clip) {
+    if (!clip || typeof clip !== 'string') return null;
+    const m = /inset\(([^)]+)\)/.exec(clip);
+    if (!m) return null;
+    const nums = m[1].trim().split(/\s+/).map((x) => parseFloat(x) || 0);
+    if (nums.length === 1) return [nums[0], nums[0], nums[0], nums[0]];
+    if (nums.length === 2) return [nums[0], nums[1], nums[0], nums[1]];
+    if (nums.length === 3) return [nums[0], nums[1], nums[2], nums[1]];
+    return nums.slice(0, 4);
+  }
 
   g.__DK_INIT_CANVASES = function (W, H, dpr) {
     g.__DK_BG = createCanvas(); g.__DK_BG.__offscreen = false;
@@ -246,7 +283,7 @@
     g.__DK_FG.width = Math.round(W * dpr); g.__DK_FG.height = Math.round(H * dpr);
   };
 
-  g.__DK_COLLECT_FRAME = function () {
+  g.__DK_COLLECT_FRAME = function (layouts, holdOpa) {
     const offscreens = [];
     for (const k of Object.keys(canvases)) {
       const cv = canvases[k];
@@ -257,19 +294,53 @@
     }
     const bg = g.__DK_BG ? g.__DK_BG.__ctx.__flush() : '';
     const fg = g.__DK_FG ? g.__DK_FG.__ctx.__flush() : '';
-    return JSON.stringify({ bg, fg, offscreens });
+    const out = { bg, fg, offscreens };
+    if (layouts) out.layouts = layouts;
+    if (holdOpa) out.holdOpa = true;
+    return JSON.stringify(out);
   };
 
-  g.__DK_STEP_STAGE = function (camX, camZ, ty, t, dt, stateJson) {
+  g.__DK_STEP_STAGE = function (camX, camZ, ty, t, dt, stateJson, actorsJson) {
     const st = g.__DK_STAGE;
     if (!st) return '{"bg":"","fg":"","offscreens":[]}';
     if (stateJson) {
       const patch = JSON.parse(stateJson);
       for (const k of Object.keys(patch)) st.V[k] = patch[k];
     }
+    let actorList = null;
+    if (actorsJson) {
+      actorList = JSON.parse(actorsJson);
+      const map = {};
+      for (const a of actorList) {
+        const c = DK_CAST[a.key] || { id: 'a01', m: 1.8, g: 2024 };
+        map[a.key] = { key: a.key, x: a.x || 0, d: a.d || 0, left: !!a.left, show: !!a.show, clean: a.clean !== false, C: c };
+      }
+      g.__szene.A = map;
+    }
     st.setCam(camX, camZ, ty);
     st.draw(t, dt);
-    return g.__DK_COLLECT_FRAME();
+    let layouts = null;
+    if (actorList && (typeof st.actorLayout === 'function' || typeof st.showActor === 'function')) {
+      layouts = {};
+      for (const a of actorList) {
+        const obj = g.__szene.A[a.key];
+        const vis = typeof st.showActor === 'function' ? !!st.showActor(obj) : true;
+        const lay = typeof st.actorLayout === 'function' ? st.actorLayout(obj) : null;
+        if (lay || !vis) {
+          layouts[a.key] = {
+            visible: vis,
+            x: lay ? lay.x : 0,
+            y: lay ? lay.y : 0,
+            w: lay ? lay.w : 0,
+            h: lay ? lay.h : 0,
+            hasBox: !!lay,
+            clip: lay ? parseInset(lay.clip) : null,
+            body: lay && lay.body ? [lay.body.x, lay.body.y, lay.body.w, lay.body.h] : null
+          };
+        }
+      }
+    }
+    return g.__DK_COLLECT_FRAME(layouts, Boolean(st.V && st.V.holdOpa));
   };
 
   g.__DK_DRAW_DETAIL = function (kind, lineId, p, words, textsJson) {
@@ -281,5 +352,53 @@
     c.restore();
     delete canvases[cv.__id];
     return ok ? c.__flush() : '';
+  };
+
+  g.__DK_DRAW_BILD = function (name, t) {
+    if (typeof BILDER === 'undefined' || !BILDER[name]) return '';
+    const cv = createCanvas(); cv.__offscreen = false; cv.width = 320; cv.height = 200;
+    const c = cv.getContext('2d');
+    c.save(); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 160, 100);
+    BILDER[name](c, t || 0);
+    c.restore();
+    delete canvases[cv.__id];
+    return c.__flush();
+  };
+
+  g.__DK_DRAW_ICON = function (name) {
+    if (typeof ICONS === 'undefined' || !ICONS[name]) return '';
+    const cv = createCanvas(); cv.__offscreen = false; cv.width = 56; cv.height = 56;
+    const c = cv.getContext('2d');
+    c.save(); c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 28, 28);
+    ICONS[name](c);
+    c.restore();
+    delete canvases[cv.__id];
+    return c.__flush();
+  };
+
+  g.__DK_DRAW_THING = function (kind, s) {
+    if (typeof THINGS === 'undefined' || !THINGS[kind]) return '';
+    const cv = createCanvas(); cv.__offscreen = false; cv.width = 512; cv.height = 512;
+    const c = cv.getContext('2d');
+    c.save(); c.scale(s || 100, s || 100);
+    THINGS[kind](c);
+    c.restore();
+    delete canvases[cv.__id];
+    return c.__flush();
+  };
+
+  g.__DK_DRAW_ANIMATED = function (propJson, z, age, reduced) {
+    if (typeof drawAnimated !== 'function') return '';
+    const cv = createCanvas(); cv.__offscreen = false; cv.width = 512; cv.height = 512;
+    const c = cv.getContext('2d');
+    const p = JSON.parse(propJson);
+    const stock = (ctx, kind, sc) => {
+      if (typeof THINGS !== 'undefined' && THINGS[kind]) {
+        ctx.save(); ctx.scale(sc, sc); THINGS[kind](ctx); ctx.restore();
+      }
+    };
+    drawAnimated(c, p, z || 100, age || 0, stock, !!reduced);
+    delete canvases[cv.__id];
+    return c.__flush();
   };
 })();

@@ -175,4 +175,68 @@ class JsCanvasBenchmarkTest {
         runMode("FULL_JS_VILLAGE", useBakedVillage = false, saveShot = true)
         runMode("BAKED_VILLAGE_HYBRID", useBakedVillage = true, saveShot = false)
     }
+
+    @Test
+    fun a1AndA2ModulesIsolateScopeAndClearRectPreservesLayer() = runBlocking {
+        val engine = JsCanvasEngine(::asset)
+        val replay = CanvasReplay()
+        val bmp = Bitmap.createBitmap(120, 80, Bitmap.Config.ARGB_8888)
+        try {
+            val fakeA1 = """
+                let currentScene = { artText: {} };
+                const artWord = (id) => currentScene.artText[id] || '';
+                export function prepareArt(s) { currentScene = s; }
+                export function a1Art(c) { return { box(x, y, w, h, col) { c.fillStyle = col; c.fillRect(x, y, w, h); } }; }
+                export function a1Shop() {}
+                export function a1Outdoor() {}
+                export function a1Garland() {}
+                export function a1Stage() { return { V: {}, size(){}, setCam(){}, draw(){} }; }
+            """.trimIndent()
+            val fakeOpa = "export const opaHands = { pickup: [], holding: [] };"
+            val fakeA2 = """
+                import { a1Art } from '../a1/drawing.js';
+                import { opaHands } from './opa-hands.js';
+                let sceneData = { artText: {} };
+                const artWord = (k) => sceneData.artText[k] || '';
+                export function prepareArt(s) { Object.assign(sceneData, s); }
+                export function a2Stage(film, bg, fg) {
+                  const V = { W: 120, H: 80, dpr: 1, cam: { x: 0, z: 20 }, gy: 60 };
+                  return {
+                    V,
+                    size(W, H, dpr) { V.W = W; V.H = H; V.dpr = dpr; bg.width = W; bg.height = H; fg.width = W; fg.height = H; },
+                    setCam(x, z) { V.cam.x = x; V.cam.z = z; },
+                    draw() {
+                      const bc = bg.getContext('2d'); bc.clearRect(0, 0, bg.width, bg.height);
+                      a1Art(bc).box(0, 0, 120, 80, '#228844');
+                      const fc = fg.getContext('2d'); fc.clearRect(0, 0, fg.width, fg.height);
+                      if (artWord('ok') === 'yes' && opaHands) a1Art(fc).box(10, 10, 20, 20, '#3355cc');
+                    }
+                  };
+                }
+            """.trimIndent()
+            val fakeDetails = "const artWord = 'detail';\nexport function paint() { return false; }"
+            engine.start(
+                a1DrawingJs = fakeA1,
+                a2OpaHandsJs = fakeOpa,
+                a2DrawingJs = fakeA2,
+                detailBilderJs = fakeDetails,
+                useBakedVillage = true,
+            )
+            engine.initA2Stage("""{"chapter":31}""", """{"artText":{"ok":"yes"}}""", 120, 80, 1f)
+            val frame = engine.stepStage(0f, 20f, 0f, 0f, 0.016f)
+
+            val canvas = Canvas(bmp)
+            // Replay bg then fg onto same canvas without allowClear: fg's clearRect must NOT erase bg!
+            replay.replay(canvas, frame.bg)
+            replay.replay(canvas, frame.fg)
+            val bgPx = bmp.getPixel(90, 50)
+            assertTrue("expected green bg preserved after fg clearRect, got ${Color.green(bgPx)}", Color.green(bgPx) > 100 && Color.alpha(bgPx) == 255)
+            val fgPx = bmp.getPixel(20, 20)
+            assertTrue("expected blue fg box drawn using artWord, got ${Color.blue(fgPx)}", Color.blue(fgPx) > 150)
+        } finally {
+            bmp.recycle()
+            replay.release()
+            engine.close()
+        }
+    }
 }
