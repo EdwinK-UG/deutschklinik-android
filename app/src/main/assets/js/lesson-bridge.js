@@ -89,7 +89,8 @@
             ready: !!(ex.READY && ex.READY[n]),
             vocab: isVocab,
             ref: isRef,
-            groupTitle: String(g.t || "")
+            groupTitle: String(g.t || ""),
+            edition: String(typeof ex.englishFilm === 'function' ? ex.englishFilm({ n, level: String(c[3] || ""), vocab: isVocab }) : "")
           };
         })
       }));
@@ -117,7 +118,16 @@
           title: String(card[0] || ""), text: String(card[1] || ""),
           actions: (card[2] || []).map(a => ({ id: String(a[0] || ""), label: String(a[1] || ""), icon: String(a[2] || "") })),
           hero: !!w.hero, inline: !!w.inline, audio: !!w.audio, langs: Array.isArray(w.langs) ? w.langs.map(String) : null,
-          fix: !!w.fix
+          fix: !!w.fix,
+          opening: w.opening && typeof w.opening === 'object' ? {
+            poster: String(w.opening.poster || ""),
+            title: String(w.opening.title || ""),
+            text: String(w.opening.text || ""),
+            seconds: Number(w.opening.seconds || 0),
+            next: w.opening.next ? String(w.opening.next) : null,
+            nextText: w.opening.nextText ? String(w.opening.nextText) : null
+          } : null,
+          extra: Array.isArray(w.extra) ? { id: String(w.extra[0] || ""), icon: String(w.extra[1] || ""), label: String(w.extra[2] || "") } : null
         };
       }
       const speakChapters = Object.keys(ex.SPEAK || {}).map(Number);
@@ -355,7 +365,8 @@
         exercises,
         speak,
         hasWatch: !!(typeof ex.hasWatch === 'function' && ex.hasWatch(c)),
-        watchIsFilm: !!c.film
+        watchIsFilm: !!c.film,
+        hasEarlierWatch: !!(typeof ex.hasEarlierWatch === 'function' && ex.hasEarlierWatch(c))
       });
     };
 

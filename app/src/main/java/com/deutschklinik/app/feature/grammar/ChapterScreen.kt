@@ -63,6 +63,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.deutschklinik.app.LocalGraph
+import com.deutschklinik.app.feature.film.HeroFilmHost
+import com.deutschklinik.app.feature.film.OpeningVideoCard
 import com.deutschklinik.app.state.Level
 import com.deutschklinik.app.feature.vocabulary.TopicPage
 import com.deutschklinik.app.feature.vocabulary.WorldPage
@@ -194,7 +196,9 @@ private fun ChapterPage(o: OpenChapter, m: ChapterMeta?, part: String?) {
 
 @Composable
 private fun chapterPieces(o: OpenChapter, m: ChapterMeta?, u: LessonWords, jump: (String) -> Unit, speak: (String) -> Unit): List<Piece> {
-    val app = LocalApp.current; val c = o.chapter; val no = m?.displayNo ?: c.displayNo; val hasExamples = c.examples.isNotEmpty(); val hasSpeak = !c.speak?.items.isNullOrEmpty()
+    val g = LocalGraph.current; val c = o.chapter; val no = m?.displayNo ?: c.displayNo; val hasExamples = c.examples.isNotEmpty(); val hasSpeak = !c.speak?.items.isNullOrEmpty()
+    val filmEntry = g.grammar.catalog?.films?.get(c.n.toString())
+    val hasHeroFilm = g.films.hasHeroFilm(c.n)
     val sections = buildList { add(Triple("grs-v", "Verstehen", "lightbulb")); if (hasExamples) add(Triple("grs-b", "Beispiele", "quote")); add(Triple("grs-u", "Üben", "pencil")); if (hasSpeak) add(Triple("grs-s", "Sprechen", "mic")) }
     return buildList {
         fun p(key: String, sticky: Boolean = false, content: @Composable () -> Unit) { add(Piece(key, sticky, content)) }
@@ -204,7 +208,17 @@ private fun chapterPieces(o: OpenChapter, m: ChapterMeta?, u: LessonWords, jump:
                 SyncNotice(); if (c.helpMissing) Hint(u("Die Übersetzung konnte nicht geladen werden. Die Erklärungen stehen auf Deutsch da."), "info")
             }
         }
-        p("hero") { Hero(c, m, no, u) }
+        val hasTopMedia = filmEntry?.opening != null || hasHeroFilm
+        if (hasTopMedia) {
+            p("hero-head") { ChapterHeading(c, m, no, u) }
+        }
+        filmEntry?.opening?.let { opening ->
+            p("opening") { OpeningVideoCard(c.n, opening, u) { jump(if (hasHeroFilm) "hero-film" else "grs-v") } }
+        }
+        if (hasHeroFilm) {
+            p("hero-film") { HeroFilmHost(c.n, filmEntry?.title?.ifEmpty { m?.title ?: c.title } ?: (m?.title ?: c.title), filmEntry?.text.orEmpty(), u) }
+        }
+        p("hero") { Hero(c, m, no, u, hidePicture = hasHeroFilm, hideHeading = hasTopMedia) }
         p("toc", sticky = true) { Contents(sections, o, u, jump) }
         sections.forEachIndexed { i, (key, name, _) ->
             p(key) { SectionHead(i + 1, u(name), o.closed[key] == true) { if (o.closed[key] == true) o.closed.remove(key) else o.closed[key] = true } }
@@ -262,14 +276,28 @@ private fun LanguagePicker(now: String, u: LessonWords, choose: (String) -> Unit
 }
 
 @Composable
-private fun Hero(c: Chapter, m: ChapterMeta?, no: String, u: LessonWords) {
-    val d = Dk.c; val app = LocalApp.current; val wide = LocalWide.current
-    @Composable fun words(modifier: Modifier) = Column(modifier) {
+private fun ChapterHeading(c: Chapter, m: ChapterMeta?, no: String, u: LessonWords) {
+    val d = Dk.c; val wide = LocalWide.current
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Eyebrow(if (c.isRef) u("Nachschlagen und trainieren") else "${u("Kapitel")} $no · ${Grader.unmark(c.group)}", Modifier.weight(1f, fill = false), d.mut); LevelBadge(c.level)
         }
-        Text(m?.title ?: c.title, Modifier.padding(top = 3.dp, bottom = 7.dp).semantics { heading() }, color = d.fg, style = DkType.fraunces(if (wide) 36f else 28.8f, FontWeight.Medium, 1.08f, -0.035f))
-        c.helpTitle?.takeIf { it != c.title && it.isNotEmpty() }?.let { Text(Grader.unmark(it), Modifier.padding(bottom = 5.dp), color = d.mut, style = DkType.inter(16f)) }
+        Text(m?.title ?: c.title, Modifier.padding(top = 3.dp, bottom = 4.dp).semantics { heading() }, color = d.fg, style = DkType.fraunces(if (wide) 36f else 28.8f, FontWeight.Medium, 1.08f, -0.035f))
+        c.helpTitle?.takeIf { it != c.title && it.isNotEmpty() }?.let { Text(Grader.unmark(it), Modifier.padding(bottom = 4.dp), color = d.mut, style = DkType.inter(16f)) }
+    }
+}
+
+@Composable
+private fun Hero(c: Chapter, m: ChapterMeta?, no: String, u: LessonWords, hidePicture: Boolean = false, hideHeading: Boolean = false) {
+    val d = Dk.c; val app = LocalApp.current; val wide = LocalWide.current
+    @Composable fun words(modifier: Modifier) = Column(modifier) {
+        if (!hideHeading) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Eyebrow(if (c.isRef) u("Nachschlagen und trainieren") else "${u("Kapitel")} $no · ${Grader.unmark(c.group)}", Modifier.weight(1f, fill = false), d.mut); LevelBadge(c.level)
+            }
+            Text(m?.title ?: c.title, Modifier.padding(top = 3.dp, bottom = 7.dp).semantics { heading() }, color = d.fg, style = DkType.fraunces(if (wide) 36f else 28.8f, FontWeight.Medium, 1.08f, -0.035f))
+            c.helpTitle?.takeIf { it != c.title && it.isNotEmpty() }?.let { Text(Grader.unmark(it), Modifier.padding(bottom = 5.dp), color = d.mut, style = DkType.inter(16f)) }
+        }
         if (c.kicker.isNotEmpty()) Text(Grader.unmark(c.kicker), Modifier.padding(bottom = 10.dp), color = d.mut, style = DkType.news(21f, italic = true, line = 1.35f))
         MarkupText(remember(c.intro) { Markup.rich(c.intro) }, DkType.inter(16f, line = 1.55f), Modifier.padding(bottom = 14.dp))
         ChapterProgress(c.n, u)
@@ -282,6 +310,7 @@ private fun Hero(c: Chapter, m: ChapterMeta?, no: String, u: LessonWords) {
         c.heroSVG?.let { SvgImage(it, Modifier.fillMaxWidth()) }
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) { MarkupText(remember(c.hero) { Markup.fmt(c.hero) }, DkType.news(20.8f, line = 1.4f), Modifier.weight(1f, fill = false), align = TextAlign.Center); SayButton(c.hero) }
     }
+    if (hidePicture) { words(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 14.dp)); return }
     if (wide) Row(Modifier.padding(top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) { words(Modifier.weight(1f)); picture(Modifier.weight(1.05f)) }
     else Column(Modifier.padding(top = 6.dp, bottom = 14.dp)) { picture(Modifier.fillMaxWidth()); Spacer(Modifier.height(18.dp)); words(Modifier.fillMaxWidth()) }
 }

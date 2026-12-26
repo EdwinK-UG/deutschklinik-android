@@ -126,6 +126,7 @@ class LessonEngine(private val asset: (String) -> String) {
         private const val EXPORT = ";window.__DK_EXPORT={GROUPS,READY,A1B1_NO,SOURCE_NO,K,ART,gNo,topicNo," +
             "WERKSTATT:typeof WERKSTATT!=='undefined'?WERKSTATT:{},SPEAK:typeof SPEAK!=='undefined'?SPEAK:{}," +
             "hasWatch:typeof hasWatch!=='undefined'?hasWatch:null," +
+            "hasEarlierWatch:typeof hasEarlierWatch!=='undefined'?hasEarlierWatch:null," +
             "fixLesson:typeof fixLesson!=='undefined'?fixLesson:null," +
             "englishFilm:typeof englishFilm!=='undefined'?englishFilm:null};})();"
 

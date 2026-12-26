@@ -10,6 +10,7 @@ import com.deutschklinik.app.feature.dictionary.DictionaryStore
 import com.deutschklinik.app.feature.dictionary.EnglishStore
 import com.deutschklinik.app.feature.dictionary.PictureStore
 import com.deutschklinik.app.feature.dictionary.Speaker
+import com.deutschklinik.app.feature.film.FilmCatalogStore
 import com.deutschklinik.app.feature.grammar.GrammarStore
 import com.deutschklinik.app.feature.study.StudyActions
 import com.deutschklinik.app.feature.vocabulary.VocabStore
@@ -46,6 +47,7 @@ class AppGraph(val context: Context) {
 
     val study = StudyActions(this)
     val vocabulary = VocabStore(this)
+    val films = FilmCatalogStore(this)
 
     /** Gives a fresh access token while someone is signed in, else null. */
     val session: (suspend () -> String)? get() = if (account.signedIn) ({ account.token() }) else null

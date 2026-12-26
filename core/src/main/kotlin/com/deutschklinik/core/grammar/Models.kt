@@ -39,6 +39,19 @@ data class FilmEntry(
     val langs: List<String>? = null,
     /** Chapter receives lesson text & answer corrections via `k<n>-lesson|fix|-`. */
     val fix: Boolean = false,
+    /** Short MP4 opening film shown before the hero animation (7 C1 chapters). */
+    val opening: OpeningMeta? = null,
+    /** Earlier scene button kept when the shared B2 film page wrapped an existing entry. */
+    val extra: SceneAction? = null,
+)
+@Serializable
+data class OpeningMeta(
+    val poster: String = "",
+    val title: String = "",
+    val text: String = "",
+    val seconds: Int = 0,
+    val next: String? = null,
+    val nextText: String? = null,
 )
 @Serializable data class SceneRef(val id: String, val url: String = "", val title: String = "")
 @Serializable data class SceneAction(val id: String, val label: String = "", val icon: String = "")
@@ -69,6 +82,8 @@ data class ChapterMeta(
     val vocab: Boolean = false,
     val ref: Boolean = false,
     val groupTitle: String = "",
+    /** `"a1"`, `"a2"`, or `""` from `grammatik.js` `englishFilm(c)`. */
+    val edition: String = "",
 )
 
 @Serializable
@@ -99,6 +114,7 @@ data class Chapter(
     /** "Video ansehen" (or "Animation ansehen" for a chapter with its own `film` data). */
     val hasWatch: Boolean = false,
     val watchIsFilm: Boolean = false,
+    val hasEarlierWatch: Boolean = false,
     /** Language of the page's own words for this rendering; set by the app, not by the lesson. */
     val uiLang: String = "de",
     /** An explanation language is chosen, but its translation could not be loaded. */
