@@ -4,7 +4,7 @@
 //   node tools/dictionary-parity.cjs real OUT   one short hash per real entry -> OUT (outside the repository)
 const { execFileSync } = require('node:child_process'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), crypto = require('node:crypto');
 const SITE = process.env.DK_SITE || '/Users/edwin/woerterbuch';
-const git = f => execFileSync('git', ['-C', SITE, 'show', 'HEAD:' + f], { maxBuffer: 1 << 28 });
+const git = f => execFileSync('git', ['-C', SITE, 'show', (process.env.DK_REF || 'origin/main') + ':' + f], { maxBuffer: 1 << 28 });
 const html = git('index.html').toString();
 eval(git('js/dictionary-english.js').toString());
 const cut = (from, to) => { const a = html.indexOf(from), b = html.indexOf(to, a); if (a < 0 || b < 0) throw Error('missing ' + from); return html.slice(a, b); };

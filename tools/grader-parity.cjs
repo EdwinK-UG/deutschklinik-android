@@ -6,7 +6,7 @@
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs'), path = require('node:path');
 const SITE = process.argv[2] || path.join(process.env.HOME, 'woerterbuch');
-const src = execFileSync('git', ['-C', SITE, 'show', 'HEAD:grammatik/grammatik.js'], { encoding: 'utf8', maxBuffer: 1 << 26 });
+const src = execFileSync('git', ['-C', SITE, 'show', (process.argv[3] || 'origin/main') + ':grammatik/grammatik.js'], { encoding: 'utf8', maxBuffer: 1 << 26 });
 
 function cut(start) {                                   // one top-level `const x = …;` line or `function x(…) {…}` block
   const a = src.indexOf('\n' + start) + 1; if (!a) throw new Error('not found: ' + start);

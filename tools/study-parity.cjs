@@ -6,7 +6,7 @@
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs'), path = require('node:path');
 const SITE = process.argv[2] || path.join(process.env.HOME, 'woerterbuch');
-const show = f => execFileSync('git', ['-C', SITE, 'show', 'HEAD:' + f], { encoding: 'utf8', maxBuffer: 1 << 28 });
+const show = f => execFileSync('git', ['-C', SITE, 'show', (process.argv[3] || 'origin/main') + ':' + f], { encoding: 'utf8', maxBuffer: 1 << 28 });
 const between = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not found: ' + a); return s.slice(i, j); };
 
 // flashcards: 40 cards, 12 answers each
