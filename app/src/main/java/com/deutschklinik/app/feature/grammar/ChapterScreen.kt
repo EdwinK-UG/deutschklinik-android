@@ -248,6 +248,9 @@ private fun chapterPieces(
         p("hero") { Hero(c, m, no, u, hidePicture = hasHeroFilm, hideHeading = hasTopMedia) }
         p("toc", sticky = true) { Contents(sections, o, u, jump) }
         sections.forEachIndexed { i, (key, name, _) ->
+            if (key == "grs-u" && c.n == 3 && com.deutschklinik.app.BuildConfig.LIV_VISUAL_PRACTICE) {
+                p("liv-number-practice") { LivNumberCard(o) }
+            }
             p(key) { SectionHead(i + 1, u(name), o.closed[key] == true) { if (o.closed[key] == true) o.closed.remove(key) else o.closed[key] = true } }
             if (o.closed[key] == true) return@forEachIndexed
             when (key) {

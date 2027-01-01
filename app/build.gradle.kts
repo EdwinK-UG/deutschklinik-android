@@ -51,6 +51,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = appVersion
+        buildConfigField("boolean", "LIV_VISUAL_PRACTICE", (providers.gradleProperty("livVisualPractice").orNull == "true").toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         androidResources.localeFilters += listOf("en", "de")
     }

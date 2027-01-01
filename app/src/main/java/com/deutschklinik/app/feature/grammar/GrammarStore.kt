@@ -66,6 +66,8 @@ class LessonProblem(val kind: Kind) : Exception(kind.name) { enum class Kind { L
 class OpenChapter(val n: Int, first: Chapter) {
     var chapter by mutableStateOf(first)
     val sessions = mutableStateMapOf<String, ExerciseSession>()
+    // The owner's chapter survives rotation and scrolling. It is cleared when the account changes.
+    var numberPractice by mutableStateOf<com.deutschklinik.core.grammar.LivNumberPractice?>(null)
     val closed = mutableStateMapOf<String, Boolean>()
     /** Which speaking cards are turned over: 's' the solution, 'a' the other form. */
     val spoken = mutableStateMapOf<Int, Char>()
