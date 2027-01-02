@@ -26,6 +26,9 @@ import com.deutschklinik.app.state.Level
 import com.deutschklinik.app.state.SiteSettingsStore
 import com.deutschklinik.core.Iso
 import com.deutschklinik.core.account.ServerRefused
+import com.deutschklinik.core.grammar.LivTopic
+import com.deutschklinik.core.grammar.LivVisualPractice
+import com.deutschklinik.core.grammar.LivReview
 import com.deutschklinik.core.grammar.Attempt
 import com.deutschklinik.core.grammar.Catalog
 import com.deutschklinik.core.grammar.Chapter
@@ -67,7 +70,16 @@ class OpenChapter(val n: Int, first: Chapter) {
     var chapter by mutableStateOf(first)
     val sessions = mutableStateMapOf<String, ExerciseSession>()
     // The owner's chapter survives rotation and scrolling. It is cleared when the account changes.
-    var numberPractice by mutableStateOf<com.deutschklinik.core.grammar.LivNumberPractice?>(null)
+    var visualPractice by mutableStateOf<LivVisualPractice?>(null)
+    var visualAnchor by mutableStateOf<String?>(null)
+    var reviewAt by mutableStateOf<Long?>(null)
+
+    fun observeVisual(s: ExerciseSession) {
+        val old = visualPractice ?: return
+        val next = old.observe(s)
+        if (old.focus == null && next.focus != null) visualAnchor = s.exercise.id
+        visualPractice = next
+    }
     val closed = mutableStateMapOf<String, Boolean>()
     /** Which speaking cards are turned over: 's' the solution, 'a' the other form. */
     val spoken = mutableStateMapOf<Int, Char>()
@@ -89,6 +101,7 @@ class GrammarStore(
     /** Grows with every change of results or place, so the pages draw them again. */
     var tick by mutableIntStateOf(0); private set
 
+    private val visualTopics by lazy { runCatching { LivTopic.read(asset("liv-topics.json")) }.getOrDefault(emptyMap()) }
     private val engine = LessonEngine(asset)
     private val startLock = Mutex(); private val lessonLock = Mutex()
     private var started = false; private var checked = false
@@ -140,6 +153,7 @@ class GrammarStore(
 
     private fun changed(user: String?) {
         if (results.user != user) {
+            results.user?.let { files.deleteTree("${dir(it)}/liv-review-v2") }
             generation++; results.open(user); places.open(user); open.clear(); registered.clear(); placeJob?.cancel(); syncJob?.cancel(); syncJob = null
             scope.launch { attempt { engine.forgetLessons() } }
         }
@@ -355,7 +369,34 @@ class GrammarStore(
         }
         val gen = generation; val c = load(n, account.helpLang)
         if (gen != generation) throw LessonProblem(LessonProblem.Kind.Unavailable)
-        return OpenChapter(n, c).also { open[n] = it }
+        val o = OpenChapter(n, c)
+        if (com.deutschklinik.app.BuildConfig.LIV_VISUAL_PRACTICE && c.level == "A1") {
+            val user = account.user?.id
+            val (topic, date) = withContext(Dispatchers.IO) {
+                val t = visualTopics[n]
+                val path = "${dir(user)}/liv-review-v2/$n"
+                val at = if (user != null && t != null) files.readText(path)?.toLongOrNull() else null
+                if (at != null && LivReview.status(at, System.currentTimeMillis()) == LivReview.None) {
+                    files.delete(path)
+                    t to null
+                } else t to at
+            }
+            if (gen != generation) throw LessonProblem(LessonProblem.Kind.Unavailable)
+            o.visualPractice = topic?.let { LivVisualPractice(it) }
+            o.reviewAt = date
+        }
+        return o.also { open[n] = it }
+    }
+
+    fun saveVisualDate(o: OpenChapter, at: Long?): Boolean {
+        val user = account.user?.id ?: return false
+        if (open[o.n] !== o || o.visualPractice == null) return false
+        val path = "${dir(user)}/liv-review-v2/${o.n}"
+        return try {
+            if (at == null) files.delete(path) else files.writeText(path, at.toString())
+            o.reviewAt = at
+            true
+        } catch (_: IOException) { false }
     }
 
     /** The same chapter with its explanations in another language; answers stay. */

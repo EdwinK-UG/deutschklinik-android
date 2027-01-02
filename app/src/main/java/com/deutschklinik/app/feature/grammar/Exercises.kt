@@ -148,12 +148,12 @@ fun ExerciseCard(o: OpenChapter, x: Exercise, label: String, modifier: Modifier 
                     else {
                         val r = s.check(store.pass)
                         if (r.outcome == Outcome.Nothing) app.showToast(u("Bearbeite zuerst die Aufgaben."))
-                        else { put(r); if (r.outcome == Outcome.Counted) { store.record(o.n, r); if (r.result!!.passed) { full = r.result!!.score == r.result!!.total; bursts++ } } }
+                        else { put(r); if (r.outcome == Outcome.Counted) { store.record(o.n, r); o.observeVisual(r); if (r.result!!.passed) { full = r.result!!.score == r.result!!.total; bursts++ } } }
                     }
                 }, kind = BtnKind.Primary, icon = "check", busy = busy, text = u("Prüfen"))
                 if (bursts > 0 && !LocalReducedMotion.current) Burst(bursts, full, Modifier.align(Alignment.TopCenter))
             }
-            if (graded) DkButton({ put(s.show()) }, enabled = s.canShow, icon = "eye", text = u("Lösung zeigen"))
+            if (graded) DkButton({ val shown = s.show(); put(shown); o.observeVisual(shown) }, enabled = s.canShow, icon = "eye", text = u("Lösung zeigen"))
             DkButton({ scope.launch { store.reset(o, x) }; free.clear(); freeText = null }, icon = "rotate-ccw", text = u("Neu"))
         }
         val r = s.result; val pass = Math.round(store.pass * 100).toInt()
@@ -169,6 +169,7 @@ fun ExerciseCard(o: OpenChapter, x: Exercise, label: String, modifier: Modifier 
         LaunchedEffect(text) { if (text != null) sight.bringIntoView() }        // the result may lie below the screen's edge
         if (text != null) Text(text, Modifier.padding(top = 7.dp).bringIntoViewRequester(sight).semantics { liveRegion = LiveRegionMode.Polite }, color = if (s.outcome != Outcome.Counted) c.fg else if (r!!.passed) c.ok else c.warn, style = DkType.inter(14.4f, FontWeight.SemiBold))
     }
+    if (o.visualAnchor == x.id) LivVisualCard(o)
     if (asking) AskSheet(
         tr("Check your sentences?", "Sätze prüfen lassen?"), tr("Send the sentences in this exercise to LanguageTool for a grammar check? Avoid personal information.", "Die Sätze dieser Übung zur Grammatikprüfung an LanguageTool senden? Bitte keine persönlichen Angaben verwenden."),
         tr("Send", "Senden"), tr("Cancel", "Abbrechen"), onNo = { asking = false }, onYes = { asking = false; busy = true; scope.launch { freeText = freeCheck(g, o, x, s, u, free); busy = false } },

@@ -1,26 +1,42 @@
-# Liv's A1 visual practice
+# Liv · A1 visual practice on Android
 
-Build with `./gradlew -PlivVisualPractice=true :app:assembleDebug` and open grammar chapter 3. Look immediately above the exercises for **Liv · Extra practice**. Omit the property and rebuild to roll back. Production builds are off by default.
+## Build and disable
 
-The Compose card runs locally. Four reviewed prompts supply the evidence because the graded native catalog has no stable tags for this contrast. The practice state belongs to OpenChapter and survives rotation. The grammar store clears open chapters on account change. No audio, network request, persistence, or course score is added.
+Use the project JDK and Android SDK 37 with build tools 37.0.0. Run from this checkout.
 
-## Shared test cases
+```sh
+./gradlew :core:test
+./gradlew -PlivVisualPractice=true :app:assembleDebug
+```
 
-The three test targets read identical copies of `liv-number-v1.json` for the skill `sein.number.3p`. Keep these fixtures in sync when changing the prompts. The drawing only accepts a locally determined number and style. The two comparison orders, singular and plural sentences, and two follow-up variants are fixed in the app. No raw text, remote plan, script or picture is accepted. The activity keeps first results by item ID in memory and never submits an analytics event.
+Open an authorized A1 grammar chapter, above the exercises. Rebuild without the Gradle property to switch the feature off. This is local extra practice. It does not require the voice service.
 
-## Matching checks on web, iOS and Android
+## Review map
 
-Start each row with a fresh chapter session. Use **0** for ist and **1** for sind, in the order book, apples, balls, bottle.
+- `app/src/main/assets/liv-topics.json` matches the web catalog. Use internal chapter IDs, never the position of a chapter in the course.
+- `core/src/main/kotlin/com/deutschklinik/core/grammar/LivVisualPractice.kt` validates the bundled JSON, handles first answers and controls the follow-up rounds. `core/src/test/kotlin/com/deutschklinik/core/LivVisualPracticeTest.kt` exercises the real grader and all first-round patterns.
+- In `app/src/main/java/com/deutschklinik/app/feature/grammar/`, read `GrammarStore.kt`, `ChapterScreen.kt`, `Exercises.kt` and `LivVisualCard.kt`. The chapter owns the immutable practice state across rotation and list recycling. An eligible result can move the card beside the graded exercise. The original grade writer is unchanged.
+- Signed-in learners can choose to save only a due date for a topic under their local account directory. It becomes available after 48 hours. Completion, cancellation and account changes remove it. Expired dates are discarded when read after a week. No background notifications or server sync.
 
-| Choices | Expected response with no previous evidence |
-| --- | --- |
-| 0110 | Four correct, no coaching |
-| 1010 | One miss in each direction, no coaching |
-| 0010 | One plural miss, no coaching |
-| 0000 | Two plural misses, one cup then two |
-| 1111 | Two singular misses, two cups then one |
-| 1001 | Both patterns, neutral explanation |
+## Test before release
 
-Check that duplicate submissions of a previous item cannot answer the next one. After a repeated miss, dismiss the offer once, then try another session and accept it. Check the final counts, German text, reduced motion, large text, accessibility navigation and change of orientation. The comparison disappears before the two new prompts. A correct answer there is evidence about a new item, not long-term retention. Check course scores before and after.
+Use the cases below and check rotation, process death, switching accounts, large fonts, TalkBack, reduced motion and offline use after loading a lesson. Compare course scores and writes with the flag on and off. Check both the ordinary chapter and paged exercises. Verify the catalog is bundled and a missing or malformed file leaves the existing chapter usable.
 
-Use a physical phone in a release-like test build for timing. Capture input to first presented frame, separately from the 750 ms animation. Compare 100 warm samples and 20 cold starts offline and on a slow network. Target a warm p95 below 150 ms. Verify the feature is absent by default and after rollback.
+The JVM suite and a separate Compose compilation of the card against desktop libraries passed. Full app compilation needs a recognized Android SDK platform 37.0 and accepted SDK licenses. The isolated compilation used stand-ins for host app types. It cannot establish that the Android app compiles, renders or passes accessibility checks.
+
+## Shared scenarios
+
+Topic 3 asks about a book, apples, balls and a bottle. Start each case in a fresh session. Use 0 for the first answer and 1 for the second.
+
+| Choices | Expected outcome |
+|---|---|
+| 0110 | Four correct, ordinary review |
+| 1010 | One miss per direction, ordinary review |
+| 0010 | Only one plural miss, ordinary review |
+| 0000 | Offer one cup followed by two |
+| 1111 | Offer two cups followed by one |
+| 1001 | Offer a neutral comparison |
+
+For each offer, check dismissal, replay and removal of the illustration before the follow-up. Use **Show an example** for help without a diagnosis. Later questions must be different from immediate questions. Test an eligible single-gap exercise with the same expected answer on two different prompts. A duplicate check, a blank, a reveal, another wrong word outside the contrast or a hinted fill must not count as a new miss. Each topic handles a single contrast. No model calls, image API, microphone interaction or new grading endpoint is used.
+
+The shared catalog contains 30 A1 topics with 8 prompts each. Prompt positions 0–3 are diagnostics, 4–5 test immediate transfer and 6–7 test later recall. Expected choice indices are 0,1,1,0,0,1,0,1. All clients vary the order of the follow-up pair. Compare this catalog with the other clients before shipping changes. The new content and translations still need a German teacher's review.
